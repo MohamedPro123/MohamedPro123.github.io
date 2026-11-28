@@ -509,24 +509,60 @@ img{-webkit-user-drag:none}
 
 @media (max-width:768px){.export-menu{right:20px;top:120px}.chats-panel{top:120px}}
 @media (prefers-reduced-motion:reduce){.mic-btn.listening{animation:none}}
-  </style>
+/* ================================================================ 
+ Replace everything from the line down to (but NOT including) the 
+  <script> line with this file. It starts with, so it also
+  repairs the missing  </head><body> tags.
+================================================================ */ 
+</style>
 </head>
 <body>
 
 <div class="popup-overlay" id="notificationPopup" hidden>
   <div class="notification-popup" role="dialog" aria-modal="true" aria-labelledby="popupTitle">
     <div class="popup-header">
-      <h2 id="popupTitle">Notice</h2>
-      <button class="popup-close" id="popupClose" aria-label="Close notice">×</button>
+      <h2 id="popupTitle">About this assistant</h2>
+      <button class="popup-close" id="popupClose" aria-label="Close">×</button>
     </div>
+
     <div class="popup-content">
-      <h3>Notice</h3>
-      <p></p>
-      <label class="popup-setting">
-        <input type="checkbox" id="cursor-toggle"> Custom cursor
-      </label>
+      <h3>What it is</h3>
+      <p>A free AI assistant I built on Google's Gemini. It can search the web, read images and PDFs, explain things step by step, and help with writing and code.</p>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li><strong>It can be wrong.</strong> Double-check anything important, especially numbers, dates, and quotes.</li>
+        <li><strong>Your messages leave this site.</strong> They go to Google's Gemini service, and to a search service when the web is used. Google may use what you send to improve its models, so please keep personal information out of your chats.</li>
+        <li><strong>It runs on a free daily limit.</strong> If you ever see a limit message, it resets each day, so come back tomorrow.</li>
+        <li><strong>Chats stay in your browser.</strong> The last five are saved on this device. Clearing your browser data removes them.</li>
+      </ul>
+
+      <h3>Settings</h3>
+      <div class="setting">
+        <div class="setting-text"><strong>Custom cursor</strong><span>A glowing cursor instead of the standard arrow (desktop only). Scrollbars are hidden while it's on.</span></div>
+        <label class="switch"><input type="checkbox" id="cursor-toggle" aria-label="Custom cursor"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Study mode</strong><span>Explains things step by step like a tutor, instead of just handing over answers.</span></div>
+        <label class="switch"><input type="checkbox" id="set-study" aria-label="Study mode"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Follow-up suggestions</strong><span>Shows three questions you could ask next under each answer.</span></div>
+        <label class="switch"><input type="checkbox" id="set-followups" aria-label="Follow-up suggestions"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Export chats</strong><span>Adds an Export button to save a chat as Markdown or PDF.</span></div>
+        <label class="switch"><input type="checkbox" id="set-export" aria-label="Export chats"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Voice input</strong><span id="voice-note">Adds a microphone button. It uses your browser's speech recognition, which may send audio to your browser's provider.</span></div>
+        <label class="switch"><input type="checkbox" id="set-voice" aria-label="Voice input"><span class="slider"></span></label>
+      </div>
+
+      <p class="popup-credit">Built by Mohamed Abdalrahman · Powered by Google Gemini</p>
     </div>
-    <div class="popup-footer"><button class="popup-confirm" id="popupConfirm">OK</button></div>
+
+    <div class="popup-footer"><button class="popup-confirm" id="popupConfirm">Got it</button></div>
   </div>
 </div>
 
@@ -560,7 +596,7 @@ img{-webkit-user-drag:none}
 <div class="page-container">
   <div class="page-heading">
     <h2>AI Assistant</h2>
-    <p>Ask questions, explore ideas, and get answers powered by Google Gemini.</p>
+    <p>Ask questions, learn something new, and get answers backed by live web search. Powered by Google Gemini.</p>
   </div>
 
   <div class="chat-container">
@@ -572,26 +608,33 @@ img{-webkit-user-drag:none}
           <div class="status" id="status">● Ready to chat</div>
         </div>
       </div>
-      <button id="new-chat" type="button">+ New chat</button>
-
+      <div class="header-actions">
+        <button id="new-chat" type="button">+ New chat</button>
+      </div>
     </div>
 
-    <main id="chat-messages">
-      <div class="msg bot">
-        <h3>Welcome!</h3>
-        <p>Hello! I'm Google Gemini. What would you like to know?</p>
-        <p>I can help with homework, research, programming, explanations, brainstorming, the latest news, and much more.</p>
-        <p>I can also search the web for the latest data if you use the @websearch command, or display images.</p>
+    <main id="chat-messages"></main>
+
+    <template id="welcome-tpl">
+      <div class="msg bot welcome">
+        <h3>Hi, I'm your study and research assistant.</h3>
+        <p>Ask me anything. I can explain tricky ideas, look things up on the web, read your images and PDFs, and help you write and code. A few ideas to start:</p>
+        <div class="starter-chips">
+          <button type="button" class="starter" data-prompt="Explain how vaccines train the immune system">Explain how vaccines train the immune system</button>
+          <button type="button" class="starter" data-prompt="What happened in AI news this week?">What happened in AI news this week?</button>
+          <button type="button" class="starter" data-prompt="Help me outline an essay on climate policy">Help me outline an essay on climate policy</button>
+          <button type="button" class="starter" data-prompt="Quiz me on the French Revolution">Quiz me on the French Revolution</button>
+        </div>
       </div>
-    </main>
+    </template>
 
     <footer class="chat-footer">
       <form id="chat-form">
-<textarea id="chat-input" rows="1" placeholder="Message Gemini..." autocomplete="off"></textarea>
+        <textarea id="chat-input" rows="1" placeholder="Message Gemini..." autocomplete="off"></textarea>
         <button type="submit" id="chat-send">Send ↑</button>
       </form>
       <div class="footer-note">
-        Powered by Gemini™ 3.5 Flash Lite · AI can make mistakes. · <span id="notice-link" role="button" tabindex="0">Notice</span>
+        Gemini 3.5 Flash-Lite · AI can make mistakes, so double-check important facts · <span id="notice-link" role="button" tabindex="0">About &amp; settings</span>
       </div>
     </footer>
   </div>
