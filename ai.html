@@ -1085,15 +1085,16 @@ function addImageGallery(container, images) {
     container.insertBefore(section, container.firstChild);
 }
 
-/* =====================================================================
+  /* =====================================================================
    WHERE THIS GOES (in your page's <script>):
    - Delete `let chatHistory = [];` near the top.
-   - Replace everything from the "MESSAGES" comment block (function addMessage...)
-     down to, but NOT including, the "CUSTOM CURSOR" comment block with this file.
-   - Keep your original CUSTOM CURSOR (dot/ring animation) and NOTIFICATION POPUP code.
-   Keep these existing pieces: WORKER_URL, MAX_HISTORY_MESSAGES, NOTICE_TEXT, el(),
-   renderMarkdown(), formatCodeBlocks(), addSources(), addImageGallery() and the
-   chatForm/chatInput/chatMessages/chatSend/newChat/statusEl constants.
+   - Replace EVERYTHING from the "MESSAGES" comment block (function addMessage...)
+     all the way to the end of the script (just before the end of <script>) with this file.
+     That removes your old CUSTOM CURSOR and NOTIFICATION POPUP sections: this file
+     contains new versions of both.
+   Keep these existing pieces: WORKER_URL, MAX_HISTORY_MESSAGES, el(), renderMarkdown(),
+   formatCodeBlocks(), addSources(), addImageGallery() and the chatForm/chatInput/
+   chatMessages/chatSend/newChat/statusEl constants. (NOTICE_TEXT is no longer used.)
 ===================================================================== */
 
 /* =========================================
@@ -1102,7 +1103,9 @@ function addImageGallery(container, images) {
 const STORE_KEY = "gemini-chats-v2";
 const LEGACY_KEY = "gemini-chat-v1";
 const MAX_CHATS = 5;
-const MAX_IMAGES = 4;                 // per message (the worker enforces the same limit)
+const MAX_FILES = 4;                  // images + PDFs per message (the worker enforces the same limit)
+const MAX_PDFS = 2;
+const MAX_PDF_BYTES = 3.5 * 1024 * 1024;
 const FADE_MS = 450;                  // must match the .fi animation duration in the CSS
 
 // ---- Typing feel: tweak these ----
@@ -1111,7 +1114,7 @@ const MIN_SPEED = 36;                 // slowest typing speed, characters per se
 const MAX_SPEED = 300;                // fastest while the answer is still arriving
 const MAX_SPEED_ENDED = 480;          // fastest once the whole answer has arrived
 const SPEED_EASING_S = 0.6;           // how slowly the speed changes (bigger = smoother)
-const DEFAULT_IMAGE_PROMPT = "Please analyze the attached image(s).";
+const DEFAULT_FILE_PROMPT = "Please look at the attached file(s) and tell me what they contain.";
 const CITATION_STRIP = /\s*\[\s*Sources?\s+\d+(?:\s*(?:,|and|&)\s*(?:Sources?\s+)?\d+)*\s*\]/gi;
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -1123,7 +1126,7 @@ const ICON_CLIP  = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" 
 
 let store = { activeId: null, chats: [] };   // saved chats (max 5)
 let records = [];                             // messages of the ACTIVE chat
-let pendingImages = [];                       // attached, not yet sent
+let pendingFiles = [];                       // attached, not yet sent
 let busy = false;
 let abortController = null;
 let genToken = 0;                             // bumps whenever a running generation must be ignored
@@ -1138,9 +1141,9 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" 
 function toContents() {
     const recent = records.slice(-MAX_HISTORY_MESSAGES);
 
-    let lastImageIndex = -1;
+    let lastFileIndex = -1;
     recent.forEach((r, i) => {
-        if (r.role === "user" && r.attachments?.some(a => a.data)) lastImageIndex = i;
+        if (r.role === "user" && r.attachments?.some(a => a.data)) lastFileIndex = i;
     });
 
     return recent.map((r, i) => {
@@ -1149,17 +1152,17 @@ function toContents() {
         const attachments = r.attachments || [];
 
         if (attachments.length) {
-            if (i === lastImageIndex) {
+            if (i === lastFileIndex) {
                 for (const a of attachments) {
                     if (a.data) parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
                 }
             } else {
-                text += `\n[${attachments.length} image(s) were attached here but are no longer available.]`;
+                text += `\n[${attachments.length} file(s) were attached here but are no longer available.]`;
             }
         }
 
-        if (!text.trim()) text = DEFAULT_IMAGE_PROMPT;
-        parts.push({ text });                       // images first, then text
+        if (!text.trim()) text = DEFAULT_FILE_PROMPT;
+        parts.push({ text });                       // files first, then text
         return { role: r.role, parts };
     });
 }
@@ -1169,7 +1172,7 @@ function toContents() {
 ========================================= */
 function chatTitle(recs) {
     const first = recs.find(r => r.role === "user");
-    const text = (first?.text || "").trim() || (first?.attachments?.length ? "Image chat" : "New chat");
+    const text = (first?.text || "").trim() || (first?.attachments?.length ? "Chat with files" : "New chat");
     return text.length > 40 ? text.slice(0, 40) + "…" : text;
 }
 
@@ -1180,7 +1183,7 @@ function persistable(recs) {
         text: r.text,
         sources: r.sources,
         images: r.images,
-        attachments: (r.attachments || []).map(a => ({ mime: a.mime, thumb: a.thumb }))
+        attachments: (r.attachments || []).map(a => ({ mime: a.mime, thumb: a.thumb, name: a.name }))
     }));
 }
 
@@ -1211,7 +1214,7 @@ function writeStore() {
             const victim = [...store.chats].reverse().find(c => c.records.some(r => r.attachments?.some(a => a.thumb)));
             if (!victim) return;
             for (const r of victim.records) {
-                if (r.attachments) r.attachments = r.attachments.map(a => ({ mime: a.mime }));
+                if (r.attachments) r.attachments = r.attachments.map(a => ({ mime: a.mime, name: a.name }));
             }
         }
     }
@@ -1284,6 +1287,7 @@ function renderChatPanel() {
         chatsPanel.appendChild(row);
     }
 
+    if (typeof updateExportVisibility === "function") updateExportVisibility();
     chatsPanel.appendChild(el("div", "chats-hint", `Up to ${MAX_CHATS} chats are saved. Saving a sixth replaces the oldest.`));
 }
 
@@ -1309,7 +1313,7 @@ function switchChat(id) {
     stopGeneration();
     store.activeId = id;
     records = chat.records.map(r => ({ ...r }));
-    pendingImages = [];
+    pendingFiles = [];
     renderPending();
     writeStore();
     renderConversation();
@@ -1326,13 +1330,13 @@ function startNewChat() {
     stopGeneration();
     store.activeId = newId();
     records = [];
-    pendingImages = [];
+    pendingFiles = [];
     renderPending();
     writeStore();
     chatMessages.replaceChildren();
     statusEl.textContent = "● Ready to chat";
     statusEl.className = "status";
-    addNotice("New conversation started. What would you like to know?");
+    showWelcome();
     renderChatPanel();
     chatInput.focus();
 }
@@ -1444,14 +1448,14 @@ function flashStatus(message) {
 
 const fileInput = document.createElement("input");
 fileInput.type = "file";
-fileInput.accept = "image/*";
+fileInput.accept = "image/*,application/pdf";
 fileInput.multiple = true;
 fileInput.hidden = true;
 
 const attachBtn = el("button", "attach-btn");
 attachBtn.type = "button";
-attachBtn.title = "Attach images";
-attachBtn.setAttribute("aria-label", "Attach images");
+attachBtn.title = "Attach images or a PDF";
+attachBtn.setAttribute("aria-label", "Attach images or a PDF");
 attachBtn.innerHTML = ICON_CLIP;
 
 const previewStrip = el("div", "attach-preview");
@@ -1521,42 +1525,75 @@ async function processImage(file) {
     thumb.height = Math.max(1, Math.round(canvas.height * ts));
     thumb.getContext("2d").drawImage(canvas, 0, 0, thumb.width, thumb.height);
 
-    return { mime: "image/jpeg", data, thumb: thumb.toDataURL("image/jpeg", 0.6) };
+    return { mime: "image/jpeg", data, thumb: thumb.toDataURL("image/jpeg", 0.6), name: (file.name || "image").slice(0, 80) };
+}
+
+function readAsBase64(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1]);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+    });
+}
+
+async function processPdf(file) {
+    if (file.size > MAX_PDF_BYTES) throw new Error("pdf-too-large");
+    return { mime: "application/pdf", data: await readAsBase64(file), name: (file.name || "document.pdf").slice(0, 80) };
 }
 
 async function addFiles(fileList) {
-    const files = [...fileList].filter(f => f.type.startsWith("image/"));
-    if (!files.length) return;
+    const files = [...fileList].filter(f => f.type.startsWith("image/") || f.type === "application/pdf");
+    if (!files.length) {
+        if (fileList.length) flashStatus("Only images and PDFs can be attached.");
+        return;
+    }
 
-    const room = MAX_IMAGES - pendingImages.length;
-    if (files.length > room) flashStatus(`You can attach up to ${MAX_IMAGES} images per message.`);
+    const room = MAX_FILES - pendingFiles.length;
+    if (files.length > room) flashStatus(`You can attach up to ${MAX_FILES} files per message.`);
 
     for (const file of files.slice(0, Math.max(room, 0))) {
         try {
-            pendingImages.push(await processImage(file));
+            if (file.type === "application/pdf") {
+                if (pendingFiles.filter(f => f.mime === "application/pdf").length >= MAX_PDFS) {
+                    flashStatus(`You can attach up to ${MAX_PDFS} PDFs per message.`);
+                    continue;
+                }
+                pendingFiles.push(await processPdf(file));
+            } else {
+                pendingFiles.push(await processImage(file));
+            }
             renderPending();
-        } catch {
-            flashStatus("Couldn't read that image (try JPG, PNG or WebP).");
+        } catch (error) {
+            flashStatus(error.message === "pdf-too-large"
+                ? `That PDF is too large (the limit is ${(MAX_PDF_BYTES / 1048576).toFixed(1)} MB).`
+                : "Couldn't read that file. Try a JPG, PNG, WebP, or PDF.");
         }
     }
 }
 
 function renderPending() {
     previewStrip.replaceChildren();
-    previewStrip.classList.toggle("has-items", pendingImages.length > 0);
+    previewStrip.classList.toggle("has-items", pendingFiles.length > 0);
 
-    pendingImages.forEach((img, index) => {
-        const box = el("div", "attach-thumb");
-        const thumb = el("img");
-        thumb.src = img.thumb;
-        thumb.alt = "Attached image";
+    pendingFiles.forEach((file, index) => {
+        const box = el("div", "attach-thumb" + (file.thumb ? "" : " attach-doc"));
+
+        if (file.thumb) {
+            const thumb = el("img");
+            thumb.src = file.thumb;
+            thumb.alt = "Attached image";
+            box.appendChild(thumb);
+        } else {
+            box.append(el("span", "attach-doc-icon", "PDF"), el("span", "attach-doc-name", file.name || "document.pdf"));
+        }
 
         const remove = el("button", "attach-remove", "×");
         remove.type = "button";
-        remove.setAttribute("aria-label", "Remove image");
-        remove.addEventListener("click", () => { pendingImages.splice(index, 1); renderPending(); });
+        remove.setAttribute("aria-label", "Remove attachment");
+        remove.addEventListener("click", () => { pendingFiles.splice(index, 1); renderPending(); });
 
-        box.append(thumb, remove);
+        box.appendChild(remove);
         previewStrip.appendChild(box);
     });
     updateJump();
@@ -1584,7 +1621,7 @@ function addUserMessage(rec, restored = false) {
                 img.alt = "Attached image";
                 row.appendChild(img);
             } else {
-                row.appendChild(el("span", "msg-image-missing", "🖼 Image"));
+                row.appendChild(el("span", "msg-file", (a.mime === "application/pdf" ? "PDF  " : "Image  ") + (a.name || "")));
             }
         }
         bubble.appendChild(row);
@@ -1858,7 +1895,7 @@ async function generate(restore = null) {
                 doneEvent = evt;
                 break;
             case "error":
-                errorMessage = evt.error || "Something went wrong.";
+                errorMessage = friendlyError(evt.code, evt.error);
                 break;
         }
     }
@@ -1873,14 +1910,14 @@ async function generate(restore = null) {
         const response = await fetch(WORKER_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: toContents() }),
+            body: JSON.stringify({ contents: toContents(), mode: settings.study ? "study" : "default" }),
             signal: abortController.signal
         });
 
         if (!response.ok || !response.body) {
-            let message = `Server error: ${response.status}`;
-            try { message = (await response.json()).error || message; } catch { /* not JSON */ }
-            throw new Error(message);
+            let message = "";
+            try { message = (await response.json()).error || ""; } catch { /* not JSON */ }
+            throw new Error(friendlyError(response.status === 429 ? "rate" : response.status === 413 ? "toolarge" : "error", message));
         }
 
         const reader = response.body.getReader();
@@ -1913,7 +1950,7 @@ async function generate(restore = null) {
 
     } catch (error) {
         if (error.name === "AbortError") aborted = true;
-        else errorMessage = errorMessage || error.message;
+        else errorMessage = errorMessage || friendlyError(error instanceof TypeError ? "network" : "error", error.message);
     }
 
     if (raf) cancelAnimationFrame(raf);
@@ -1929,7 +1966,7 @@ async function generate(restore = null) {
             statusEl.className = "status";
         } else {
             bubble.replaceChildren();
-            bubble.textContent = "Error: " + (errorMessage || "No response received.");
+            bubble.textContent = errorMessage || "No response came back. Please try again.";
             bubble.classList.add("error");
             statusEl.textContent = "● Connection error";
             statusEl.className = "status error-status";
@@ -1937,7 +1974,7 @@ async function generate(restore = null) {
             if (restore) {                                   // give the message (and images) back
                 records.pop();
                 chatInput.value = restore.text;
-                pendingImages = restore.attachments || [];
+                pendingFiles = restore.attachments || [];
                 renderPending();
                 autosize();
                 saveChat();
@@ -1958,6 +1995,7 @@ async function generate(restore = null) {
 
         records.push(rec);
         saveChat();
+        if (settings.followups) loadFollowups(bubble, token);
 
         statusEl.textContent =
             doneEvent?.groundingUsed && doneEvent?.imageSearchSucceeded ? "● Answered using web search and images" :
@@ -1993,10 +2031,10 @@ chatForm.addEventListener("submit", (event) => {
     }
 
     const message = chatInput.value.trim();
-    if (!message && !pendingImages.length) return;
+    if (!message && !pendingFiles.length) return;
 
-    const attachments = pendingImages;
-    pendingImages = [];
+    const attachments = pendingFiles;
+    pendingFiles = [];
     renderPending();
 
     chatInput.value = "";
@@ -2005,6 +2043,7 @@ chatForm.addEventListener("submit", (event) => {
     const rec = { role: "user", text: message };
     if (attachments.length) rec.attachments = attachments;
 
+    clearFollowups();
     addUserMessage(rec);
     records.push(rec);
     saveChat();
@@ -2029,51 +2068,348 @@ window.addEventListener("DOMContentLoaded", () => {      // after the deferred m
         renderConversation();
     } else {
         store.activeId = newId();
+        showWelcome();
     }
     renderChatPanel();
 });
 
 /* =========================================
-   CUSTOM CURSOR
-   While it is ON, the real cursor is hidden everywhere in the page, and the browser's
-   scrollbars are hidden too (the browser always draws its own arrow over scrollbars, which
-   CSS cannot change). Wheel, touchpad and keyboard scrolling keep working.
-   The custom cursor only shows while the pointer is inside the window.
+   SETTINGS (every optional feature is OFF by default; only the cursor starts on)
 ========================================= */
-const cursorToggle = document.getElementById("cursor-toggle");   // checkbox in the Notice popup
-let cursorOn = true;
-try { cursorOn = localStorage.getItem("custom-cursor") !== "off"; } catch { /* ignore */ }
+const SETTINGS_KEY = "ai-settings-v1";
+const settings = { cursor: true, voice: false, export: false, followups: false, study: false };
 
-function applyCursor() {
-    document.documentElement.classList.toggle("custom-cursor", cursorOn);
-    document.body.classList.toggle("custom-cursor", cursorOn);
-    if (!cursorOn) document.body.classList.remove("cursor-visible");
-    if (cursorToggle) cursorToggle.checked = cursorOn;
+try {
+    const saved = localStorage.getItem(SETTINGS_KEY);
+    if (saved) Object.assign(settings, JSON.parse(saved));
+    else if (localStorage.getItem("custom-cursor") === "off") settings.cursor = false;   // older version's key
+} catch { /* ignore */ }
+
+function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* ignore */ }
 }
 
-cursorToggle?.addEventListener("change", () => {
-    cursorOn = cursorToggle.checked;
-    try { localStorage.setItem("custom-cursor", cursorOn ? "on" : "off"); } catch { /* ignore */ }
+/* =========================================
+   FRIENDLY ERRORS
+========================================= */
+function friendlyError(code, message) {
+    switch (code) {
+        case "quota":    return "The AI has reached its free daily limit and needs a break. It resets every day, so please try again tomorrow.";
+        case "rate":     return "You're sending messages a little too fast. Give it a few seconds and try again.";
+        case "timeout":  return "That took too long to answer. Please try again, or try a simpler question.";
+        case "blocked":  return "Gemini's safety filters blocked that response. Try rephrasing your question.";
+        case "limit":    return "The answer hit the length limit. Try asking for something shorter or more specific.";
+        case "network":  return "I can't reach the server right now. Check your internet connection and try again.";
+        case "toolarge": return "That message or attachment is too large. Try a smaller file or a shorter message.";
+        default:         return message && message.length < 220 ? message : "Something went wrong on my end. Please try again.";
+    }
+}
+
+/* =========================================
+   WELCOME SCREEN + CLICKABLE SUGGESTIONS
+========================================= */
+function showWelcome() {
+    const template = document.getElementById("welcome-tpl");
+    if (template) chatMessages.appendChild(template.content.cloneNode(true));
+}
+
+chatMessages.addEventListener("click", (e) => {
+    const chip = e.target.closest(".starter, .followup");
+    if (!chip || busy) return;
+
+    chatInput.value = chip.dataset.prompt || chip.textContent;
+    autosize();
+    chatForm.requestSubmit();
+});
+
+/* =========================================
+   FOLLOW-UP SUGGESTIONS (optional)
+========================================= */
+function clearFollowups() {
+    document.querySelectorAll(".followups").forEach(node => node.remove());
+}
+
+async function loadFollowups(bubble, token) {
+    try {
+        const recent = records.slice(-6).map(r => ({ role: r.role, parts: [{ text: r.text || "(attachment)" }] }));
+
+        const response = await fetch(WORKER_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "followups", contents: recent }),
+            signal: AbortSignal.timeout(15000)
+        });
+        if (!response.ok) return;
+
+        const { suggestions } = await response.json();
+
+        if (token !== genToken || busy || !bubble.isConnected) return;     // the user already moved on
+        if (!Array.isArray(suggestions) || !suggestions.length) return;
+
+        clearFollowups();
+        const box = el("div", "followups");
+        for (const question of suggestions.slice(0, 3)) {
+            const button = el("button", "followup", question);
+            button.type = "button";
+            box.appendChild(button);
+        }
+        bubble.appendChild(box);
+        scrollToBottom();
+    } catch { /* suggestions are optional: fail quietly */ }
+}
+
+/* =========================================
+   EXPORT (optional): Markdown download or print to PDF
+========================================= */
+const exportBtn = el("button", "", "Export");
+exportBtn.id = "export-btn";
+exportBtn.type = "button";
+exportBtn.hidden = true;
+chatsBtn.after(exportBtn);
+
+const exportMenu = el("div", "export-menu");
+const markdownItem = el("button", "export-item", "Download as Markdown");
+const pdfItem = el("button", "export-item", "Save as PDF");
+markdownItem.type = pdfItem.type = "button";
+exportMenu.append(markdownItem, pdfItem);
+document.querySelector(".chat-container").appendChild(exportMenu);
+
+function updateExportVisibility() {
+    exportBtn.hidden = !(settings.export && records.length > 0);
+    if (exportBtn.hidden) exportMenu.classList.remove("show");
+}
+
+const escapeHTML = (value) => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function fileSafeName() {
+    return (chatTitle(records).replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 40) || "chat").toLowerCase();
+}
+
+function buildMarkdown() {
+    const lines = [`# ${chatTitle(records)}`, "", `_Exported ${new Date().toLocaleString()}_`, ""];
+
+    for (const r of records) {
+        if (r.role === "user") {
+            lines.push("**You**", "");
+            for (const a of r.attachments || []) lines.push(`_[${a.mime === "application/pdf" ? "PDF" : "Image"} attached: ${a.name || "file"}]_`, "");
+            if (r.text) lines.push(r.text, "");
+        } else {
+            lines.push("**Assistant**", "", r.text.replace(CITATION_STRIP, "").trim(), "");
+            if (r.sources?.length) {
+                lines.push("Sources:", ...r.sources.map(s => `- [${s.title}](${s.url})`), "");
+            }
+        }
+        lines.push("---", "");
+    }
+    return lines.join("\n");
+}
+
+function printChat() {
+    const sections = records.map(r => {
+        if (r.role === "user") {
+            const files = (r.attachments || []).map(a => `<span class="f">${escapeHTML((a.mime === "application/pdf" ? "PDF: " : "Image: ") + (a.name || "file"))}</span>`).join(" ");
+            return `<section class="u"><h4>You</h4>${files ? `<p>${files}</p>` : ""}<p>${escapeHTML(r.text || "").replace(/\n/g, "<br>")}</p></section>`;
+        }
+        const sources = r.sources?.length
+            ? `<h5>Sources</h5><ol>${r.sources.map(s => `<li><a href="${escapeHTML(s.url)}">${escapeHTML(s.title)}</a></li>`).join("")}</ol>`
+            : "";
+        return `<section class="a"><h4>Assistant</h4>${renderMarkdown(r.text.replace(CITATION_STRIP, ""), [])}${sources}</section>`;
+    }).join("");
+
+    const doc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHTML(chatTitle(records))}</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+<style>
+body{font:14px/1.6 Georgia,'Times New Roman',serif;color:#111;max-width:760px;margin:24px auto;padding:0 16px}
+h1{font-size:22px;margin:0 0 4px}.meta{color:#666;margin:0 0 24px;font-size:12px}
+section{margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #ddd;page-break-inside:avoid}
+h4{margin:0 0 6px;font:700 11px/1 Arial,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#555}
+h5{margin:12px 0 4px;font:700 12px Arial,sans-serif}.u{background:#f4f6fb;padding:10px 12px;border-radius:6px;border:0}
+.f{display:inline-block;background:#e4e8f2;border-radius:4px;padding:1px 6px;font:12px Arial,sans-serif;margin-right:4px}
+pre{background:#f5f5f5;padding:10px;border-radius:6px;white-space:pre-wrap;word-break:break-word;font-size:12px}
+code{font-family:Consolas,monospace}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px}
+a{color:#0b57d0;word-break:break-all}img{max-width:100%}
+</style></head><body><h1>${escapeHTML(chatTitle(records))}</h1><p class="meta">Exported ${escapeHTML(new Date().toLocaleString())}</p>${sections}</body></html>`;
+
+    const frame = document.createElement("iframe");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+    document.body.appendChild(frame);
+
+    frame.onload = () => setTimeout(() => {
+        try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+        catch { flashStatus("Couldn't open the print dialog."); }
+        setTimeout(() => frame.remove(), 60000);
+    }, 500);
+    frame.srcdoc = doc;
+}
+
+exportBtn.addEventListener("click", () => { chatsPanel.classList.remove("show"); exportMenu.classList.toggle("show"); });
+chatsBtn.addEventListener("click", () => exportMenu.classList.remove("show"));
+document.addEventListener("click", (e) => {
+    if (!exportMenu.contains(e.target) && !exportBtn.contains(e.target)) exportMenu.classList.remove("show");
+});
+
+markdownItem.addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([buildMarkdown()], { type: "text/markdown;charset=utf-8" }));
+    const link = el("a");
+    link.href = url;
+    link.download = fileSafeName() + ".md";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    exportMenu.classList.remove("show");
+});
+
+pdfItem.addEventListener("click", () => { exportMenu.classList.remove("show"); printChat(); });
+
+/* =========================================
+   VOICE INPUT (optional): the browser's built-in speech recognition
+========================================= */
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const ICON_MIC = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+
+const micBtn = el("button", "mic-btn");
+micBtn.type = "button";
+micBtn.hidden = true;
+micBtn.title = "Voice input";
+micBtn.setAttribute("aria-label", "Voice input");
+micBtn.innerHTML = ICON_MIC;
+chatForm.insertBefore(micBtn, chatSend);
+
+let recognition = null;
+let listening = false;
+
+function setListening(value) {
+    listening = value;
+    micBtn.classList.toggle("listening", value);
+    micBtn.setAttribute("aria-pressed", String(value));
+}
+
+function stopVoice() {
+    try { recognition?.stop(); } catch { /* already stopped */ }
+    setListening(false);
+}
+
+function startVoice() {
+    if (!SpeechRec) return;
+
+    recognition = new SpeechRec();
+    recognition.lang = navigator.language || "en-US";
+    recognition.interimResults = true;
+    recognition.continuous = true;
+
+    const base = chatInput.value ? chatInput.value.trimEnd() + " " : "";
+
+    recognition.onresult = (event) => {
+        let transcript = "";
+        for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+        chatInput.value = base + transcript;
+        autosize();
+    };
+    recognition.onerror = (event) => {
+        flashStatus(event.error === "not-allowed" ? "Microphone access was blocked. Allow it in your browser to use voice input." : "Voice input stopped.");
+        stopVoice();
+    };
+    recognition.onend = () => setListening(false);
+
+    try { recognition.start(); setListening(true); }
+    catch { flashStatus("Voice input couldn't start. Please try again."); }
+}
+
+micBtn.addEventListener("click", () => (listening ? stopVoice() : startVoice()));
+
+function applyVoice() {
+    const on = settings.voice && !!SpeechRec;
+    micBtn.hidden = !on;
+    if (!on && listening) stopVoice();
+}
+
+/* =========================================
+   APPLY SETTINGS + NOTICE POPUP
+========================================= */
+const modeBadge = el("span", "mode-badge", "Study mode");
+modeBadge.hidden = true;
+document.querySelector(".header-title h2")?.appendChild(modeBadge);
+
+function applySettings() {
     applyCursor();
+    applyVoice();
+    updateExportVisibility();
+    modeBadge.hidden = !settings.study;
+    if (!settings.followups) clearFollowups();
+}
+
+const SETTING_INPUTS = {
+    "cursor-toggle": "cursor",
+    "set-voice": "voice",
+    "set-export": "export",
+    "set-followups": "followups",
+    "set-study": "study"
+};
+
+for (const [id, key] of Object.entries(SETTING_INPUTS)) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+
+    if (key === "voice" && !SpeechRec) {
+        input.disabled = true;
+        settings.voice = false;
+        const note = document.getElementById("voice-note");
+        if (note) note.textContent = "Your browser doesn't support voice input. Try Chrome, Edge, or Safari.";
+    }
+
+    input.checked = !!settings[key];
+    input.addEventListener("change", () => {
+        settings[key] = input.checked;
+        saveSettings();
+        applySettings();
+    });
+}
+
+const popup = document.getElementById("notificationPopup");
+const closeButton = document.getElementById("popupClose");
+const confirmButton = document.getElementById("popupConfirm");
+const noticeLink = document.getElementById("notice-link");
+let previousFocus = null;
+
+function openNotice() {
+    previousFocus = document.activeElement;
+    popup.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => { popup.classList.add("active"); closeButton.focus(); });
+}
+
+function closeNotice() {
+    popup.classList.remove("active");
+    setTimeout(() => {
+        popup.hidden = true;
+        document.body.style.overflow = "";
+        previousFocus?.focus?.();
+    }, 250);
+}
+
+noticeLink.addEventListener("click", openNotice);
+noticeLink.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openNotice(); }
 });
-
-window.addEventListener("mousemove", (e) => {
-    if (!cursorOn || document.body.classList.contains("cursor-visible")) return;
-
-    // first move (or re-entry): start the trailing ring at the pointer instead of sliding in
-    try { ringX = e.clientX; ringY = e.clientY; } catch { /* variables not ready */ }
-    document.body.classList.add("cursor-visible");
-});
-
-const hideCustomCursor = () => document.body.classList.remove("cursor-visible");
-document.documentElement.addEventListener("mouseleave", hideCustomCursor);
-window.addEventListener("blur", hideCustomCursor);
-
-applyCursor();
+closeButton.addEventListener("click", closeNotice);
+confirmButton.addEventListener("click", closeNotice);
+popup.addEventListener("click", (e) => { if (e.target === popup) closeNotice(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !popup.hidden) closeNotice(); });
 
 /* =========================================
    CUSTOM CURSOR
+   While ON, the real cursor is hidden everywhere in the page and the browser scrollbars are
+   hidden too (the browser always draws its own arrow over scrollbars). Wheel, touchpad and
+   keyboard scrolling keep working. The custom cursor only shows while the pointer is inside
+   the window.
 ========================================= */
+function applyCursor() {
+    document.documentElement.classList.toggle("custom-cursor", settings.cursor);
+    document.body.classList.toggle("custom-cursor", settings.cursor);
+    if (!settings.cursor) document.body.classList.remove("cursor-visible");
+}
+
 const dot = document.querySelector(".cursor-dot");
 const ring = document.querySelector(".cursor-ring");
 
@@ -2086,6 +2422,12 @@ window.addEventListener("mousemove", (e) => {
     mouseY = e.clientY;
     dot.style.left = mouseX + "px";
     dot.style.top = mouseY + "px";
+
+    if (settings.cursor && !document.body.classList.contains("cursor-visible")) {
+        ringX = mouseX;                                   // start the ring at the pointer, not sliding in
+        ringY = mouseY;
+        document.body.classList.add("cursor-visible");
+    }
 });
 
 (function animateRing() {
@@ -2096,73 +2438,24 @@ window.addEventListener("mousemove", (e) => {
     requestAnimationFrame(animateRing);
 })();
 
-/* Event delegation: also works for elements created later (citations, copy buttons, source cards) */
-const INTERACTIVE = "a, button, input, summary, [role='button']";
+const hideCustomCursor = () => document.body.classList.remove("cursor-visible");
+document.documentElement.addEventListener("mouseleave", hideCustomCursor);
+window.addEventListener("blur", hideCustomCursor);
+
+// Event delegation: also works for elements created later
+const INTERACTIVE = "a, button, input, summary, label, [role='button']";
 
 document.addEventListener("mouseover", (e) => {
     const on = !!(e.target.closest && e.target.closest(INTERACTIVE));
     ring.classList.toggle("hover", on);
     dot.classList.toggle("hover", on);
 });
-
 window.addEventListener("mousedown", () => ring.classList.add("click"));
 window.addEventListener("mouseup", () => ring.classList.remove("click"));
 
-/* =========================================
-   NOTIFICATION POPUP
-========================================= */
-const popup = document.getElementById("notificationPopup");
-const closeButton = document.getElementById("popupClose");
-const confirmButton = document.getElementById("popupConfirm");
-const noticeLink = document.getElementById("notice-link");
+applySettings();
 
-let previousFocus = null;
-
-function showNotification(title, message) {
-    previousFocus = document.activeElement;
-
-const setText = (selector, value) => {
-    const node = document.querySelector(selector);
-    if (node) node.textContent = value;
-};
-setText("#popupTitle", title);
-setText(".popup-content h3", title);
-setText(".popup-content p", message);
   
-
-    popup.hidden = false;
-    document.body.style.overflow = "hidden";
-
-    requestAnimationFrame(() => {
-        popup.classList.add("active");
-        closeButton.focus();
-    });
-}
-
-function closeNotification() {
-    popup.classList.remove("active");
-
-    setTimeout(() => {
-        popup.hidden = true;
-        document.body.style.overflow = "";
-        if (previousFocus) previousFocus.focus();
-    }, 250);
-}
-
-noticeLink.addEventListener("click", () => showNotification("Important Notices", NOTICE_TEXT));
-noticeLink.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        showNotification("Important Notices", NOTICE_TEXT);
-    }
-});
-
-closeButton.addEventListener("click", closeNotification);
-confirmButton.addEventListener("click", closeNotification);
-popup.addEventListener("click", (e) => { if (e.target === popup) closeNotification(); });
-document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !popup.hidden) closeNotification();
-});
 </script>
 </body>
 </html>
