@@ -421,10 +421,10 @@ body:not(.custom-cursor) .cursor-dot,body:not(.custom-cursor) .cursor-ring{displ
 img{-webkit-user-drag:none}
 
 /* ---------- Saved chats panel ---------- */
-#chats-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;padding:10px 14px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;transition:all .2s ease}
-#chats-btn:hover{background:rgba(56,189,248,.15);border-color:#38bdf8}
-.chats-panel{position:absolute;top:72px;right:20px;z-index:30;width:min(320px,calc(100% - 40px));padding:8px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(12,15,25,.98);box-shadow:0 12px 35px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
-.chats-panel.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#chats-btn,#export-btn{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;padding:10px 14px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:600;transition:all .2s ease}
+#chats-btn:hover,#export-btn:hover{background:rgba(56,189,248,.15);border-color:#38bdf8}
+.chats-panel,.export-menu{position:absolute;top:72px;right:20px;z-index:30;width:min(320px,calc(100% - 40px));padding:8px;border-radius:14px;border:1px solid rgba(255,255,255,.15);background:rgba(12,15,25,.98);box-shadow:0 12px 35px rgba(0,0,0,.5);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
+.chats-panel.show,.export-menu.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 .chat-row{display:flex;align-items:center;border-radius:9px;transition:background .15s}
 .chat-row:hover{background:rgba(255,255,255,.07)}
 .chat-row.active{background:rgba(56,189,248,.14)}
@@ -446,9 +446,69 @@ img{-webkit-user-drag:none}
 .msg-action,.code-copy,#new-chat,#chat-send,#chat-input,.source-card{transition-duration:.2s}
 
 @media (prefers-reduced-motion:reduce){
-  .fi,.image-gallery-section,.image-gallery-card,.sources-section,.msg-actions,.msg-note,.pending-text,.attach-thumb{animation:none!important}
-  .jump-pill,.chats-panel{transition:none}
+  .fi,.image-gallery-section,.image-gallery-card,.sources-section,.msg-actions,.msg-note,.pending-text,.attach-thumb,.followups{animation:none!important}
+  .jump-pill,.chats-panel,.export-menu{transition:none}
 }
+
+
+/* =====================================================================
+   v4 ADDITIONS: notice + settings, welcome, follow-ups, mic, export, files
+===================================================================== */
+
+/* ---------- Notice popup (scrollable, sectioned) ---------- */
+.popup-content{max-height:min(66vh,540px);overflow-y:auto;padding:22px 22px 8px}
+.popup-content h3{margin:18px 0 8px;color:#e4e4e7;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.popup-content h3:first-child{margin-top:0}
+.popup-content p{white-space:normal;margin:0 0 10px;color:#bbb;font-size:.93rem;line-height:1.65}
+.popup-content ul{margin:0 0 6px;padding-left:18px;color:#bbb;font-size:.9rem;line-height:1.65}
+.popup-content li{margin:0 0 8px}
+.popup-content strong{color:#e4e4e7;font-weight:600}
+.popup-credit{margin:14px 0 8px;color:#71717a;font-size:.8rem}
+
+.setting{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
+.setting-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.setting-text strong{font-size:.92rem}
+.setting-text span{font-size:.8rem;color:#8b8b9a;line-height:1.45}
+.switch{position:relative;flex-shrink:0;width:40px;height:22px}
+.switch input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0}
+.switch .slider{position:absolute;inset:0;border-radius:22px;background:rgba(255,255,255,.18);transition:background .2s ease}
+.switch .slider::before{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s ease}
+.switch input:checked+.slider{background:#00b7d6}
+.switch input:checked+.slider::before{transform:translateX(18px)}
+.switch input:focus-visible+.slider{outline:2px solid #7dd3fc;outline-offset:2px}
+.switch input:disabled+.slider{opacity:.35}
+
+/* ---------- Welcome screen ---------- */
+.msg.welcome h3{margin:0 0 6px;font-size:1.2rem}
+.msg.welcome p{margin:0}
+.starter-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.starter,.followup{max-width:100%;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e4e4e7;font-family:inherit;font-size:12.5px;line-height:1.4;text-align:left;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.starter:hover,.followup:hover{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.55);transform:translateY(-1px)}
+
+/* ---------- Follow-up suggestions ---------- */
+.followups{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:14px;animation:blockFade .5s ease backwards}
+.followup{border-color:rgba(56,189,248,.28);background:rgba(56,189,248,.07);color:#cfeafe}
+
+/* ---------- Study mode badge, files, mic ---------- */
+.mode-badge{margin-left:10px;padding:2px 8px;border-radius:20px;background:rgba(0,183,214,.16);color:#7dd3fc;font-size:10px;font-weight:600;letter-spacing:.04em;vertical-align:middle}
+.mode-badge[hidden]{display:none}
+.attach-doc{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;width:auto;min-width:96px;max-width:170px;padding:0 24px 0 12px;background:rgba(255,255,255,.07)}
+.attach-doc-icon{padding:2px 6px;border-radius:4px;background:#dc2626;color:#fff;font-size:10px;font-weight:700}
+.attach-doc-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d4d4d8;font-size:11px}
+.msg-file{padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.12);font-size:12px;color:#e4e4e7}
+
+.mic-btn{flex-shrink:0;width:50px;height:50px;display:grid;place-items:center;border-radius:11px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#cbd5e1;transition:all .2s ease}
+.mic-btn[hidden]{display:none}
+.mic-btn:hover{background:rgba(56,189,248,.15);border-color:#38bdf8;color:#fff}
+.mic-btn.listening{background:rgba(220,38,38,.25);border-color:#f87171;color:#fecaca;animation:micPulse 1.4s ease-in-out infinite}
+@keyframes micPulse{50%{box-shadow:0 0 0 6px rgba(248,113,113,.18)}}
+
+.export-menu{width:200px;top:72px;right:130px;padding:6px}
+.export-item{display:block;width:100%;padding:9px 11px;border:0;border-radius:8px;background:none;color:#e4e4e7;font-family:inherit;font-size:13px;text-align:left;transition:background .15s}
+.export-item:hover{background:rgba(56,189,248,.14)}
+
+@media (max-width:768px){.export-menu{right:20px;top:120px}.chats-panel{top:120px}}
+@media (prefers-reduced-motion:reduce){.mic-btn.listening{animation:none}}
   </style>
 </head>
 <body>
