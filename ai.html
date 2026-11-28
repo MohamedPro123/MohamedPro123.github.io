@@ -1204,6 +1204,8 @@ function cleanImage(image) {
         artist: typeof image.artist === "string"
             ? image.artist.slice(0, 250)
             : ""
+
+      originalUrl: typeof image.originalUrl === "string" && image.originalUrl.startsWith("https://") ? image.originalUrl : "",
     };
 }
 
@@ -1260,6 +1262,7 @@ function addImageGallery(container, images) {
         imageLink.target = "_blank";
         imageLink.rel = "noopener noreferrer";
         imageLink.setAttribute("aria-label", "Open original image");
+        if (image.originalUrl) imageLink.dataset.full = image.originalUrl;
 
         const img = el("img", "image-gallery-image");
 
@@ -1303,7 +1306,7 @@ function addImageGallery(container, images) {
 ========================================= */
 const STORE_KEY = "gemini-chats-v2";
 const LEGACY_KEY = "gemini-chat-v1";
-const TURNSTILE_SITE_KEY = "";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
+const TURNSTILE_SITE_KEY = "0x4AAAAAAGXGB8cWm3ERrvdQ";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
 const MAX_CHATS = 5;
 const MAX_FILES = 4;                  // images + PDFs per message (the worker enforces the same limit)
 const MAX_PDFS = 2;
