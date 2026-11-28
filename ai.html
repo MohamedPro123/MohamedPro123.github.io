@@ -1203,7 +1203,7 @@ function cleanImage(image) {
 
         artist: typeof image.artist === "string"
             ? image.artist.slice(0, 250)
-            : ""
+            : "",
 
       originalUrl: typeof image.originalUrl === "string" && image.originalUrl.startsWith("https://") ? image.originalUrl : "",
     };
