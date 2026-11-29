@@ -573,7 +573,84 @@ body.chat-fullscreen .chat-container{height:100%;max-height:none;min-height:0;bo
 body.chat-fullscreen #chat-messages{padding-left:max(35px,calc((100% - 1000px) / 2));padding-right:max(35px,calc((100% - 1000px) / 2))}
 body.chat-fullscreen #chat-form{max-width:1000px}
 @media (max-width:768px){body.chat-fullscreen #chat-messages{padding-left:12px;padding-right:12px}}
-  </style>
+
+
+/* =====================================================================
+   v7 ADDITIONS: citation chips, replies, editing, thinking picker, places, media
+===================================================================== */
+
+/* ---------- Citation chip: small, flush with the text, see-through and blurred ---------- */
+.source-citation{display:inline-block;position:relative;vertical-align:baseline;margin:0 1px 0 2px;font-size:.74em;line-height:1}
+.source-citation summary{display:inline-flex;align-items:center;gap:4px;max-width:132px;padding:1px 7px 1px 5px;border:1px solid rgba(255,255,255,.1);border-radius:999px;background:rgba(255,255,255,.05);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);line-height:1.35;white-space:nowrap}
+.source-citation summary:hover,.source-citation[open] summary{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.35)}
+.citation-favicon{width:11px;height:11px}
+.citation-title{font-weight:500;color:#cfe8fb}
+.citation-list{font-size:13.5px;background:rgba(16,20,32,.55);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border-color:rgba(255,255,255,.14);box-shadow:0 12px 35px rgba(0,0,0,.35)}
+@keyframes citeOut{to{opacity:0;transform:translateY(-5px) scale(.97)}}
+.source-citation.closing .citation-list{animation:citeOut .15s ease-in forwards}
+
+/* ---------- Reply to a quote ---------- */
+.reply-pop{position:fixed;z-index:99980;transform:translate(-50%,6px);padding:6px 12px;border:1px solid rgba(56,189,248,.5);border-radius:20px;background:rgba(15,23,42,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#e0f2fe;font-family:inherit;font-size:12px;font-weight:600;opacity:0;box-shadow:0 6px 22px rgba(0,0,0,.45);transition:opacity .15s ease,transform .15s ease,background .15s ease}
+.reply-pop.show{opacity:1;transform:translate(-50%,0)}
+.reply-pop[hidden]{display:none}
+.reply-pop:hover{background:rgba(56,189,248,.28)}
+.reply-bar{display:flex;align-items:center;gap:10px;max-width:1200px;margin:0 auto 10px;padding:8px 10px 8px 12px;border-left:3px solid #38bdf8;border-radius:8px;background:rgba(56,189,248,.08);animation:blockFade .25s ease backwards}
+.reply-bar[hidden]{display:none}
+.reply-label{flex-shrink:0;color:#7dd3fc;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.reply-quote{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cbd5e1;font-size:12.5px;font-style:italic}
+.reply-remove{flex-shrink:0;width:20px;height:20px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#a1a1aa;font-size:15px;line-height:1}
+.reply-remove:hover{background:rgba(255,255,255,.14);color:#fff}
+.msg-quote{margin:0 0 8px;padding:6px 10px;border-left:3px solid rgba(255,255,255,.55);border-radius:4px;background:rgba(0,0,0,.18);color:#dbeafe;font-size:12.5px;font-style:italic;line-height:1.5}
+
+/* ---------- Edit a sent message ---------- */
+.msg-user-actions{display:flex;justify-content:flex-end;margin:6px -6px -8px 0;opacity:0;transition:opacity .15s ease}
+.msg-user-actions[hidden]{display:none}
+.msg.user:hover .msg-user-actions,.msg.user:focus-within .msg-user-actions{opacity:1}
+@media (hover:none){.msg-user-actions{opacity:.7}}
+.msg.user .msg-action{color:#bfdbfe}
+.msg.user .msg-action:hover{background:rgba(255,255,255,.16);color:#fff}
+.msg.user.editing{min-width:min(420px,92%)}
+.edit-area{display:block;width:100%;min-height:42px;max-height:260px;padding:10px 12px;resize:none;border:1px solid rgba(255,255,255,.3);border-radius:9px;background:rgba(0,0,0,.25);color:#fff;font-family:inherit;font-size:14px;line-height:1.55;outline:none;color-scheme:dark;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
+.edit-area:focus{border-color:#7dd3fc}
+.edit-bar{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.edit-save,.edit-cancel{padding:6px 14px;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:600;transition:background .15s ease}
+.edit-save{border:1px solid rgba(255,255,255,.5);background:#fff;color:#0f172a}
+.edit-save:hover{background:#dbeafe}
+.edit-cancel{border:1px solid rgba(255,255,255,.3);background:transparent;color:#e0f2fe}
+.edit-cancel:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- Thinking level picker (settings switch) ---------- */
+.think-select{flex-shrink:0;height:50px;padding:0 10px;border:1px solid rgba(255,255,255,.2);border-radius:11px;background:rgba(255,255,255,.08);color:#e4e4e7;font-family:inherit;font-size:13px;color-scheme:dark;outline:none;transition:border-color .2s ease,background .2s ease}
+.think-select[hidden]{display:none}
+.think-select:hover,.think-select:focus{border-color:#38bdf8;background:rgba(56,189,248,.12)}
+@media (max-width:600px){.think-select{width:84px;padding:0 4px}}
+
+/* ---------- Google Maps place cards ---------- */
+.places-section{margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.13);animation:blockFade .6s ease backwards}
+.places-heading{display:flex;align-items:center;gap:9px;margin-bottom:11px;color:#cbd5e1;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.places-icon{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:rgba(74,222,128,.13);color:#4ade80;font-size:15px}
+.places-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+.place-card{min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);transition:border-color .2s ease,background .2s ease}
+.place-card:hover{border-color:rgba(74,222,128,.4);background:rgba(74,222,128,.05)}
+.place-map{display:block;width:100%;height:130px;border:0}
+.place-name{display:block;padding:10px 12px 4px;overflow:hidden;color:#e4e4e7;font-size:13px;font-weight:600;text-decoration:none;text-overflow:ellipsis;white-space:nowrap}
+.place-name:hover{color:#fff}
+.place-links{display:flex;gap:12px;padding:0 12px 10px}
+.place-link{color:#7dd3fc;font-size:11.5px;font-weight:600;text-decoration:none}
+.place-link:hover{color:#fff}
+.places-note{margin:9px 0 0;color:#71717a;font-size:11px}
+
+/* ---------- Audio / video attachment badges ---------- */
+.attach-doc[data-kind="Audio"] .attach-doc-icon{background:#7c3aed}
+.attach-doc[data-kind="Video"] .attach-doc-icon{background:#2563eb}
+
+@media (prefers-reduced-motion:reduce){.reply-pop,.reply-bar,.places-section{animation:none!important;transition:none}.source-citation.closing .citation-list{animation:none}}
+  </style><!-- ================================================================
+  Replace everything from the </style> line down to (but NOT including) the
+  <script> line with this file. It starts with </style></head><body>, so it also
+  repairs the missing </head><body> tags.
+================================================================ -->
+</style>
 </head>
 <body>
 
@@ -586,7 +663,7 @@ body.chat-fullscreen #chat-form{max-width:1000px}
 
     <div class="popup-content">
       <h3>What it is</h3>
-      <p>A free AI assistant I built on Google's Gemini. It can search the web, read images and PDFs, explain things step by step, and help with writing and code.</p>
+      <p>A free AI assistant I built on Google's Gemini. It can search the web, read images, PDFs, MP3s and MP4s, explain things step by step, and help with writing and code.</p>
 
       <h3>Good to know</h3>
       <ul>
@@ -596,7 +673,7 @@ body.chat-fullscreen #chat-form{max-width:1000px}
         <li><strong>Chats stay in your browser.</strong> The last five are saved on this device. Clearing your browser data removes them.</li>
       </ul>
 
-      <h3>Settings <p>(scroll down)</p></h3>
+      <h3>Settings</h3>
       <div class="setting">
         <div class="setting-text"><strong>Custom cursor</strong><span>A glowing cursor instead of the standard arrow (desktop only). Scrollbars are hidden while it's on.</span></div>
         <label class="switch"><input type="checkbox" id="cursor-toggle" aria-label="Custom cursor"><span class="slider"></span></label>
@@ -604,6 +681,18 @@ body.chat-fullscreen #chat-form{max-width:1000px}
       <div class="setting">
         <div class="setting-text"><strong>Study mode</strong><span>Explains things step by step like a tutor, instead of just handing over answers.</span></div>
         <label class="switch"><input type="checkbox" id="set-study" aria-label="Study mode"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Thinking level menu</strong><span>Adds a menu next to Send so you can choose faster answers or deeper reasoning. Auto picks for you.</span></div>
+        <label class="switch"><input type="checkbox" id="set-thinking" aria-label="Thinking level menu"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Maps &amp; places</strong><span>Looks up places with Google Maps for questions about restaurants, directions and similar, and shows place cards.</span></div>
+        <label class="switch"><input type="checkbox" id="set-maps" aria-label="Maps and places"><span class="slider"></span></label>
+      </div>
+      <div class="setting">
+        <div class="setting-text"><strong>Use my location for "near me"</strong><span>Sends your approximate location (about 100 m) with place questions only, and only while this and Maps are on. Your browser will ask permission.</span></div>
+        <label class="switch"><input type="checkbox" id="set-location" aria-label="Use my location"><span class="slider"></span></label>
       </div>
       <div class="setting">
         <div class="setting-text"><strong>Follow-up suggestions</strong><span>Shows three questions you could ask next under each answer.</span></div>
@@ -618,7 +707,7 @@ body.chat-fullscreen #chat-form{max-width:1000px}
         <label class="switch"><input type="checkbox" id="set-voice" aria-label="Voice input"><span class="slider"></span></label>
       </div>
 
-      <p class="popup-credit">Made by Mohamed Abdalrahman · Powered by Google Gemini</p>
+      <p class="popup-credit">Built by Mohamed Abdalrahman · Powered by Google Gemini</p>
     </div>
 
     <div class="popup-footer"><button class="popup-confirm" id="popupConfirm">Got it</button></div>
@@ -698,7 +787,6 @@ body.chat-fullscreen #chat-form{max-width:1000px}
     </footer>
   </div>
 </div>
-
 <script>
 /* =========================================
    CONFIG
@@ -1289,7 +1377,7 @@ function addImageGallery(container, images) {
     container.insertBefore(section, container.firstChild);
 }
 
-  /* =====================================================================
+ /* =====================================================================
    WHERE THIS GOES (in your page's <script>):
    - Delete `let chatHistory = [];` near the top.
    - Replace EVERYTHING from the "MESSAGES" comment block (function addMessage...)
@@ -1306,11 +1394,15 @@ function addImageGallery(container, images) {
 ========================================= */
 const STORE_KEY = "gemini-chats-v2";
 const LEGACY_KEY = "gemini-chat-v1";
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGXGB8cWm3ERrvdQ";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
+const TURNSTILE_SITE_KEY = "";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
 const MAX_CHATS = 5;
 const MAX_FILES = 4;                  // images + PDFs per message (the worker enforces the same limit)
 const MAX_PDFS = 2;
 const MAX_PDF_BYTES = 3.5 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 6 * 1024 * 1024;          // one MP3 or MP4 per message (the worker enforces its own limit)
+const MAX_TOTAL_ATTACH_CHARS = 15000000;          // all attachments together, as base64 text
+const MAPS_EMBED_KEY = "";                        // optional: a Google Maps Embed API key adds a small map preview to place cards
+const LOCAL_HINT = /\b(near me|nearby|near here|around here|close to me|closest|nearest|open now|opening hours|directions?|how far|how long (?:to|does it take)|walking distance|driving distance|restaurants?|cafes?|coffee shops?|bars?|hotels?|pharmac(?:y|ies)|gas stations?|supermarkets?|grocery|hospitals?|museums?|gyms?|libraries|atm|bakery|where can i (?:find|buy|get|eat))\b/i;
 const FADE_MS = 450;                  // must match the .fi animation duration in the CSS
 
 // ---- Typing feel: tweak these ----
@@ -1322,6 +1414,13 @@ const SPEED_EASING_S = 0.6;           // how slowly the speed changes (bigger = 
 const DEFAULT_FILE_PROMPT = "Please look at the attached file(s) and tell me what they contain.";
 const CITATION_STRIP = /\s*\[\s*Sources?\s+\d+(?:\s*(?:,|and|&)\s*(?:Sources?\s+)?\d+)*\s*\]/gi;
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+function fileKind(mime) {
+    if (mime === "application/pdf") return "PDF";
+    if (mime?.startsWith("audio/")) return "Audio";
+    if (mime?.startsWith("video/")) return "Video";
+    return "Image";
+}
 
 const SVG_ATTRS = 'width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
 const ICON_COPY  = `<svg ${SVG_ATTRS}><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>`;
@@ -1343,6 +1442,17 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" 
    Images are sent only for the most recent message that has them (keeps requests small
    and quota use low). Older images are replaced by a short note.
 ========================================= */
+// A reply to a quoted part of an earlier message: the quote is wrapped in tags, the full earlier
+// message follows as background (the worker's system prompt explains the tags to the model).
+function withReply(text, reply) {
+    if (!reply?.quote) return text;
+    const clean = (value) => String(value).replace(/<\/?target_quote>/gi, "");
+
+    return `The user is replying specifically to this part of an earlier message:\n<target_quote>${clean(reply.quote)}</target_quote>\n\n` +
+        (reply.context ? `The full earlier message, for context only:\n"""\n${clean(reply.context).slice(0, 3000)}\n"""\n\n` : "") +
+        `User's message: ${text}`;
+}
+
 function toContents() {
     const recent = records.slice(-MAX_HISTORY_MESSAGES);
 
@@ -1367,6 +1477,7 @@ function toContents() {
         }
 
         if (!text.trim()) text = DEFAULT_FILE_PROMPT;
+        if (r.role === "user") text = withReply(text, r.reply);
         parts.push({ text });                       // files first, then text
         return { role: r.role, parts };
     });
@@ -1388,6 +1499,8 @@ function persistable(recs) {
         text: r.text,
         sources: r.sources,
         images: r.images,
+        reply: r.reply,
+        places: r.places,
         attachments: (r.attachments || []).map(a => ({ mime: a.mime, thumb: a.thumb, name: a.name }))
     }));
 }
@@ -1653,14 +1766,14 @@ function flashStatus(message) {
 
 const fileInput = document.createElement("input");
 fileInput.type = "file";
-fileInput.accept = "image/*,application/pdf";
+fileInput.accept = "image/*,application/pdf,audio/mpeg,video/mp4,.mp3,.mp4";
 fileInput.multiple = true;
 fileInput.hidden = true;
 
 const attachBtn = el("button", "attach-btn");
 attachBtn.type = "button";
-attachBtn.title = "Attach images or a PDF";
-attachBtn.setAttribute("aria-label", "Attach images or a PDF");
+attachBtn.title = "Attach images, a PDF, an MP3 or an MP4";
+attachBtn.setAttribute("aria-label", "Attach images, a PDF, an MP3 or an MP4");
 attachBtn.innerHTML = ICON_CLIP;
 
 const previewStrip = el("div", "attach-preview");
@@ -1747,10 +1860,20 @@ async function processPdf(file) {
     return { mime: "application/pdf", data: await readAsBase64(file), name: (file.name || "document.pdf").slice(0, 80) };
 }
 
+function isMediaFile(file) {
+    return /^(audio\/(mpeg|mp3)|video\/mp4)$/.test(file.type) || /\.(mp3|mp4)$/i.test(file.name || "");
+}
+
+async function processMedia(file) {
+    if (file.size > MAX_MEDIA_BYTES) throw new Error("media-too-large");
+    const isVideo = file.type === "video/mp4" || /\.mp4$/i.test(file.name || "");
+    return { mime: isVideo ? "video/mp4" : "audio/mpeg", data: await readAsBase64(file), name: (file.name || "media").slice(0, 80) };
+}
+
 async function addFiles(fileList) {
-    const files = [...fileList].filter(f => f.type.startsWith("image/") || f.type === "application/pdf");
+    const files = [...fileList].filter(f => f.type.startsWith("image/") || f.type === "application/pdf" || isMediaFile(f));
     if (!files.length) {
-        if (fileList.length) flashStatus("Only images and PDFs can be attached.");
+        if (fileList.length) flashStatus("Only images, PDFs, MP3s and MP4s can be attached.");
         return;
     }
 
@@ -1759,20 +1882,38 @@ async function addFiles(fileList) {
 
     for (const file of files.slice(0, Math.max(room, 0))) {
         try {
+            let item;
+
             if (file.type === "application/pdf") {
                 if (pendingFiles.filter(f => f.mime === "application/pdf").length >= MAX_PDFS) {
                     flashStatus(`You can attach up to ${MAX_PDFS} PDFs per message.`);
                     continue;
                 }
-                pendingFiles.push(await processPdf(file));
+                item = await processPdf(file);
+            } else if (isMediaFile(file)) {
+                if (pendingFiles.some(f => f.mime.startsWith("audio/") || f.mime.startsWith("video/"))) {
+                    flashStatus("You can attach one audio or video file per message.");
+                    continue;
+                }
+                item = await processMedia(file);
             } else {
-                pendingFiles.push(await processImage(file));
+                item = await processImage(file);
             }
+
+            const total = pendingFiles.reduce((sum, f) => sum + f.data.length, 0) + item.data.length;
+            if (total > MAX_TOTAL_ATTACH_CHARS) {
+                flashStatus("Those attachments are too large together. Try fewer or smaller files.");
+                continue;
+            }
+
+            pendingFiles.push(item);
             renderPending();
         } catch (error) {
-            flashStatus(error.message === "pdf-too-large"
-                ? `That PDF is too large (the limit is ${(MAX_PDF_BYTES / 1048576).toFixed(1)} MB).`
-                : "Couldn't read that file. Try a JPG, PNG, WebP, or PDF.");
+            flashStatus(
+                error.message === "pdf-too-large" ? `That PDF is too large (the limit is ${(MAX_PDF_BYTES / 1048576).toFixed(1)} MB).` :
+                error.message === "media-too-large" ? `That audio or video file is too large (the limit is ${Math.round(MAX_MEDIA_BYTES / 1048576)} MB).` :
+                "Couldn't read that file. Try a JPG, PNG, WebP, PDF, MP3, or MP4."
+            );
         }
     }
 }
@@ -1782,7 +1923,9 @@ function renderPending() {
     previewStrip.classList.toggle("has-items", pendingFiles.length > 0);
 
     pendingFiles.forEach((file, index) => {
+        const kind = fileKind(file.mime);
         const box = el("div", "attach-thumb" + (file.thumb ? "" : " attach-doc"));
+        box.dataset.kind = kind;
 
         if (file.thumb) {
             const thumb = el("img");
@@ -1790,7 +1933,8 @@ function renderPending() {
             thumb.alt = "Attached image";
             box.appendChild(thumb);
         } else {
-            box.append(el("span", "attach-doc-icon", "PDF"), el("span", "attach-doc-name", file.name || "document.pdf"));
+            const badge = kind === "PDF" ? "PDF" : kind === "Audio" ? "MP3" : "MP4";
+            box.append(el("span", "attach-doc-icon", badge), el("span", "attach-doc-name", file.name || "file"));
         }
 
         const remove = el("button", "attach-remove", "×");
@@ -1815,7 +1959,12 @@ function createBubble(sender) {
 
 function addUserMessage(rec, restored = false) {
     const bubble = createBubble("user");
+    bubble.recRef = rec;
     if (restored) bubble.classList.add("restored");
+
+    if (rec.reply?.quote) {
+        bubble.appendChild(el("div", "msg-quote", rec.reply.quote.length > 220 ? rec.reply.quote.slice(0, 220) + "…" : rec.reply.quote));
+    }
 
     if (rec.attachments?.length) {
         const row = el("div", "msg-images");
@@ -1826,13 +1975,24 @@ function addUserMessage(rec, restored = false) {
                 img.alt = "Attached image";
                 row.appendChild(img);
             } else {
-                row.appendChild(el("span", "msg-file", (a.mime === "application/pdf" ? "PDF  " : "Image  ") + (a.name || "")));
+                row.appendChild(el("span", "msg-file", fileKind(a.mime) + "  " + (a.name || "")));
             }
         }
         bubble.appendChild(row);
     }
 
     if (rec.text) bubble.appendChild(el("div", "msg-text", rec.text));
+
+    const actions = el("div", "msg-user-actions");
+    const edit = el("button", "msg-action");
+    edit.type = "button";
+    edit.title = "Edit message";
+    edit.setAttribute("aria-label", "Edit message");
+    edit.innerHTML = ICON_EDIT;
+    edit.addEventListener("click", () => startEdit(bubble, rec));
+    actions.appendChild(edit);
+    bubble.appendChild(actions);
+
     if (!restored) scrollToBottom(true, true);
     return bubble;
 }
@@ -1846,6 +2006,7 @@ function addNotice(text) {
 // Final render of an answer. While streaming (animate = true) the gallery that already
 // faded in is KEPT, so it does not flash; sources and action buttons then fade in.
 function fillBotBubble(bubble, rec, animate = false) {
+    bubble.recRef = rec;
     const gallery = animate ? bubble.querySelector(".image-gallery-section") : null;
     [...bubble.children].forEach(child => { if (child !== gallery) child.remove(); });
 
@@ -1856,6 +2017,7 @@ function fillBotBubble(bubble, rec, animate = false) {
     bubble.appendChild(answer);
 
     formatCodeBlocks(answer);
+    addPlaces(bubble, rec.places);
     addSources(bubble, rec.sources);
     addActions(bubble, rec);
 }
@@ -2113,6 +2275,7 @@ async function generate(restore = null) {
 
     try {
         let response;
+        const location = await locationForRequest(records.at(-1)?.text || "");     // only for place-like questions
 
         for (let attempt = 0; attempt < 2; attempt++) {
             const session = await ensureSession(attempt > 0);
@@ -2120,7 +2283,14 @@ async function generate(restore = null) {
             response = await fetch(WORKER_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ contents: toContents(), mode: settings.study ? "study" : "default", session }),
+                body: JSON.stringify({
+                    contents: toContents(),
+                    mode: settings.study ? "study" : "default",
+                    thinking: settings.thinkingPicker ? settings.thinking : "auto",
+                    maps: settings.maps,
+                    location,
+                    session
+                }),
                 signal: abortController.signal
             });
 
@@ -2189,6 +2359,8 @@ async function generate(restore = null) {
                 records.pop();
                 chatInput.value = restore.text;
                 pendingFiles = restore.attachments || [];
+                replyTo = restore.reply || null;
+                renderReplyBar();
                 renderPending();
                 autosize();
                 saveChat();
@@ -2197,12 +2369,14 @@ async function generate(restore = null) {
     } else {
         rec.text = text;
         if (doneEvent?.sources) rec.sources = doneEvent.sources;
+        if (doneEvent?.places?.length) rec.places = doneEvent.places;
 
         fillBotBubble(bubble, rec, true);
 
         const note =
             aborted ? "Stopped." :
             errorMessage ? errorMessage :
+            doneEvent?.mapsUnavailable ? "Google Maps lookups aren't available right now, so this answer doesn't use them." :
             doneEvent?.finishReason === "MAX_TOKENS" ? "Response reached the length limit." : "";
 
         if (note) bubble.insertBefore(el("div", "msg-note", note), bubble.querySelector(".msg-actions"));
@@ -2254,15 +2428,20 @@ chatForm.addEventListener("submit", (event) => {
     chatInput.value = "";
     autosize();
 
+    const reply = replyTo;
+    replyTo = null;
+    renderReplyBar();
+
     const rec = { role: "user", text: message };
     if (attachments.length) rec.attachments = attachments;
+    if (reply) rec.reply = reply;
 
     clearFollowups();
     addUserMessage(rec);
     records.push(rec);
     saveChat();
 
-    generate({ text: message, attachments });
+    generate({ text: message, attachments, reply });
 });
 
 newChat.addEventListener("click", () => {
@@ -2291,7 +2470,7 @@ window.addEventListener("DOMContentLoaded", () => {      // after the deferred m
    SETTINGS (every optional feature is OFF by default; only the cursor starts on)
 ========================================= */
 const SETTINGS_KEY = "ai-settings-v1";
-const settings = { cursor: true, voice: false, export: false, followups: false, study: false };
+const settings = { cursor: true, voice: false, export: false, followups: false, study: false, maps: false, location: false, thinkingPicker: false, thinking: "auto" };
 
 try {
     const saved = localStorage.getItem(SETTINGS_KEY);
@@ -2313,7 +2492,7 @@ function friendlyError(code, message) {
         case "timeout":  return "That took too long to answer. Please try again, or try a simpler question.";
         case "blocked":  return "Gemini's safety filters blocked that response. Try rephrasing your question.";
         case "limit":    return "The answer hit the length limit. Try asking for something shorter or more specific.";
-        case "verify":   return "I couldn't verify that you're a real person. Refresh the page and try again. If you use an ad or script blocker, allow challenges.cloudflare.com.";
+        case "verify":   return "I couldn't complete the security check. Refresh the page and try again. If it keeps happening, an ad or script blocker may be blocking challenges.cloudflare.com.";
         case "busy":     return message || "The AI is busy right now. Please wait a few seconds and try again.";
         case "network":  return "I can't reach the server right now. Check your internet connection and try again.";
         case "toolarge": return "That message or attachment is too large. Try a smaller file or a shorter message.";
@@ -2340,14 +2519,12 @@ const STARTER_POOL = [
     "Give me tips for writing a stronger thesis statement",
     "What's the difference between a virus and a bacterium?",
     "Teach me how neural networks learn",
-    "How can I make my own AI?",
     "Show me pictures of the Northern Lights and explain how they form",
     "Walk me through the Pythagorean theorem step by step",
     "What's new in space exploration this month?",
     "Compare renewable and fossil fuel energy",
-    "Explain how the NASDAQ 100 works",
-    "How should I prepare for a job interview?",
-    "Who is better, Kylian Mbappé or Lamine Yamal?"
+    "Explain how the stock market works",
+    "How should I prepare for a job interview?"
 ];
 
 function pickStarters(count = 4) {
@@ -2456,7 +2633,7 @@ function buildMarkdown() {
     for (const r of records) {
         if (r.role === "user") {
             lines.push("**You**", "");
-            for (const a of r.attachments || []) lines.push(`_[${a.mime === "application/pdf" ? "PDF" : "Image"} attached: ${a.name || "file"}]_`, "");
+            for (const a of r.attachments || []) lines.push(`_[${fileKind(a.mime)} attached: ${a.name || "file"}]_`, "");
             if (r.text) lines.push(r.text, "");
         } else {
             lines.push("**Assistant**", "", r.text.replace(CITATION_STRIP, "").trim(), "");
@@ -2472,7 +2649,7 @@ function buildMarkdown() {
 function printChat() {
     const sections = records.map(r => {
         if (r.role === "user") {
-            const files = (r.attachments || []).map(a => `<span class="f">${escapeHTML((a.mime === "application/pdf" ? "PDF: " : "Image: ") + (a.name || "file"))}</span>`).join(" ");
+            const files = (r.attachments || []).map(a => `<span class="f">${escapeHTML((fileKind(a.mime) + ": ") + (a.name || "file"))}</span>`).join(" ");
             return `<section class="u"><h4>You</h4>${files ? `<p>${files}</p>` : ""}<p>${escapeHTML(r.text || "").replace(/\n/g, "<br>")}</p></section>`;
         }
         const sources = r.sources?.length
@@ -2590,6 +2767,286 @@ function applyVoice() {
 }
 
 /* =========================================
+   THINKING LEVEL PICKER (optional)
+========================================= */
+const thinkSelect = document.createElement("select");
+thinkSelect.className = "think-select";
+thinkSelect.title = "Thinking level";
+thinkSelect.setAttribute("aria-label", "Thinking level");
+thinkSelect.hidden = true;
+
+for (const [value, label] of [["auto", "Auto"], ["fast", "Fast"], ["balanced", "Balanced"], ["deep", "Deep"], ["max", "Max"]]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    thinkSelect.appendChild(option);
+}
+thinkSelect.value = settings.thinking;
+thinkSelect.addEventListener("change", () => { settings.thinking = thinkSelect.value; saveSettings(); });
+chatForm.insertBefore(thinkSelect, micBtn);
+
+/* =========================================
+   LOCATION + GOOGLE MAPS PLACE CARDS (optional)
+   The location is only read, rounded to about 100 m, and sent with place-like questions
+   ("near me", restaurants, directions...), and only when both switches are on.
+========================================= */
+let lastLocation = null;
+
+function readLocation(timeout = 4000) {
+    return new Promise((resolve) => {
+        if (!navigator.geolocation) return resolve(null);
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                lastLocation = { lat: position.coords.latitude, lng: position.coords.longitude, time: Date.now() };
+                resolve(lastLocation);
+            },
+            () => resolve(null),
+            { timeout, maximumAge: 600000 }
+        );
+    });
+}
+
+async function locationForRequest(text) {
+    if (!settings.maps || !settings.location || !LOCAL_HINT.test(text || "")) return null;
+
+    const found = (lastLocation && Date.now() - lastLocation.time < 15 * 60000) ? lastLocation : await readLocation();
+    if (!found) return null;
+
+    return { lat: Math.round(found.lat * 1000) / 1000, lng: Math.round(found.lng * 1000) / 1000 };
+}
+
+function addPlaces(container, places) {
+    if (!Array.isArray(places) || !places.length) return;
+
+    const section = el("section", "places-section");
+    const heading = el("div", "places-heading");
+    heading.append(el("span", "places-icon", "⌖"), el("span", "", "Places · Google Maps"));
+
+    const grid = el("div", "places-grid");
+
+    places.slice(0, 6).forEach((place, index) => {
+        let uri;
+        try {
+            const url = new URL(place.uri);
+            if (url.protocol !== "https:") return;
+            uri = url.href;
+        } catch { return; }
+
+        const title = String(place.title || "Place");
+        const card = el("div", "place-card");
+
+        if (index === 0 && MAPS_EMBED_KEY && place.placeId) {          // optional live map preview
+            const frame = document.createElement("iframe");
+            frame.className = "place-map";
+            frame.loading = "lazy";
+            frame.title = "Map preview of " + title;
+            frame.referrerPolicy = "no-referrer-when-downgrade";
+            frame.src = "https://www.google.com/maps/embed/v1/place?key=" + encodeURIComponent(MAPS_EMBED_KEY) + "&q=place_id:" + encodeURIComponent(place.placeId);
+            card.appendChild(frame);
+        }
+
+        const name = el("a", "place-name", title);
+        name.href = uri;
+        name.target = "_blank";
+        name.rel = "noopener noreferrer";
+
+        const open = el("a", "place-link", "Open in Maps ↗");
+        open.href = uri;
+
+        const directions = el("a", "place-link", "Directions ↗");
+        directions.href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(title) +
+            (place.placeId ? "&destination_place_id=" + encodeURIComponent(place.placeId) : "");
+
+        for (const link of [open, directions]) { link.target = "_blank"; link.rel = "noopener noreferrer"; }
+
+        const links = el("div", "place-links");
+        links.append(open, directions);
+        card.append(name, links);
+        grid.appendChild(card);
+    });
+
+    if (!grid.children.length) return;
+
+    section.append(heading, grid, el("p", "places-note", "Place details come from Google Maps and may differ from real conditions."));
+    container.appendChild(section);
+}
+
+/* =========================================
+   REPLY TO A QUOTE: select text in any message, then press Reply
+========================================= */
+let replyTo = null;                                         // { quote, context }
+
+const replyBar = el("div", "reply-bar");
+replyBar.hidden = true;
+previewStrip.before(replyBar);
+
+function renderReplyBar() {
+    replyBar.replaceChildren();
+    replyBar.hidden = !replyTo;
+    if (!replyTo) { updateJump(); return; }
+
+    const quote = replyTo.quote.length > 160 ? replyTo.quote.slice(0, 160) + "…" : replyTo.quote;
+    const remove = el("button", "reply-remove", "×");
+    remove.type = "button";
+    remove.setAttribute("aria-label", "Cancel reply");
+    remove.addEventListener("click", () => { replyTo = null; renderReplyBar(); });
+
+    replyBar.append(el("span", "reply-label", "Replying to"), el("span", "reply-quote", "“" + quote + "”"), remove);
+    updateJump();
+}
+
+const replyPop = el("button", "reply-pop", "↩ Reply");
+replyPop.type = "button";
+replyPop.hidden = true;
+document.body.appendChild(replyPop);
+
+let pendingQuote = null;
+let selectionTimer = null;
+
+function hideReplyPop() {
+    pendingQuote = null;
+    replyPop.classList.remove("show");
+    setTimeout(() => { if (!pendingQuote) replyPop.hidden = true; }, 160);
+}
+
+function elementOf(node) {
+    return node?.nodeType === 1 ? node : node?.parentElement;
+}
+
+function currentSelection() {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
+
+    const text = selection.toString().replace(/\s+/g, " ").trim();
+    if (text.length < 3 || text.length > 800) return null;
+
+    const range = selection.getRangeAt(0);
+    const startMsg = elementOf(range.startContainer)?.closest(".msg");
+    const endMsg = elementOf(range.endContainer)?.closest(".msg");
+    if (!startMsg || startMsg !== endMsg || !startMsg.recRef) return null;     // one finished message only
+
+    if (!elementOf(range.commonAncestorContainer)?.closest(".answer-content, .msg-text")) return null;
+
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return null;
+
+    return { text, rec: startMsg.recRef, rect };
+}
+
+document.addEventListener("selectionchange", () => {
+    clearTimeout(selectionTimer);
+    selectionTimer = setTimeout(() => {
+        const info = currentSelection();
+        if (!info) { if (!replyPop.hidden) hideReplyPop(); return; }
+
+        pendingQuote = { quote: info.text, context: (info.rec.text || "").replace(CITATION_STRIP, "").trim() };
+
+        replyPop.hidden = false;
+        replyPop.style.left = Math.min(Math.max(info.rect.left + info.rect.width / 2, 50), window.innerWidth - 50) + "px";
+        replyPop.style.top = Math.max(info.rect.top - 42, 8) + "px";
+        requestAnimationFrame(() => replyPop.classList.add("show"));
+    }, 220);
+});
+
+replyPop.addEventListener("mousedown", (e) => e.preventDefault());      // keep the text selected while clicking
+replyPop.addEventListener("click", () => {
+    if (!pendingQuote) return;
+    replyTo = pendingQuote;
+    window.getSelection()?.removeAllRanges();
+    hideReplyPop();
+    renderReplyBar();
+    chatInput.focus();
+});
+chatMessages.addEventListener("scroll", () => { if (!replyPop.hidden) hideReplyPop(); }, { passive: true });
+
+/* =========================================
+   EDIT A MESSAGE: cut the chat back to that point, replace the text, answer again
+========================================= */
+const ICON_EDIT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`;
+
+function startEdit(bubble, rec) {
+    if (busy) { flashStatus("Wait for the answer to finish, or press Stop, before editing."); return; }
+    if (bubble.classList.contains("editing")) return;
+
+    bubble.classList.add("editing");
+
+    const textEl = bubble.querySelector(".msg-text");
+    const actions = bubble.querySelector(".msg-user-actions");
+    if (textEl) textEl.hidden = true;
+    if (actions) actions.hidden = true;
+
+    const area = el("textarea", "edit-area");
+    area.value = rec.text || "";
+    area.rows = 1;
+
+    const save = el("button", "edit-save", "Save & resend");
+    const cancel = el("button", "edit-cancel", "Cancel");
+    save.type = cancel.type = "button";
+
+    const bar = el("div", "edit-bar");
+    bar.append(cancel, save);
+    bubble.append(area, bar);
+
+    const fit = () => { area.style.height = "auto"; area.style.height = Math.min(area.scrollHeight, 260) + "px"; };
+    area.addEventListener("input", fit);
+    area.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); save.click(); }
+        if (e.key === "Escape") { e.stopPropagation(); cancel.click(); }
+    });
+    fit();
+    area.focus();
+    area.setSelectionRange(area.value.length, area.value.length);
+
+    cancel.addEventListener("click", () => {
+        area.remove();
+        bar.remove();
+        if (textEl) textEl.hidden = false;
+        if (actions) actions.hidden = false;
+        bubble.classList.remove("editing");
+    });
+
+    save.addEventListener("click", () => {
+        const newText = area.value.trim();
+        if (!newText && !rec.attachments?.length) return;
+
+        const index = records.indexOf(rec);
+        if (index < 0 || busy) { cancel.click(); return; }
+
+        clearFollowups();
+        records.length = index;                             // drop this message and everything after it
+        while (bubble.nextSibling) bubble.nextSibling.remove();
+        bubble.remove();
+
+        const edited = { ...rec, text: newText };
+        addUserMessage(edited);
+        records.push(edited);
+        saveChat();
+
+        generate({ text: newText, attachments: edited.attachments || [], reply: edited.reply });
+    });
+}
+
+/* =========================================
+   SOURCE BUBBLES CLOSE WITH A QUICK FADE TOO
+   (Delete the old "close on outside click" listener from the top of your script; this replaces it.)
+========================================= */
+function closeCitation(details) {
+    if (!details.open || details.classList.contains("closing")) return;
+    details.classList.add("closing");
+    setTimeout(() => { details.open = false; details.classList.remove("closing"); }, 150);
+}
+
+chatMessages.addEventListener("click", (e) => {
+    const summary = e.target.closest(".source-citation > summary");
+    if (summary && summary.parentElement.open) { e.preventDefault(); closeCitation(summary.parentElement); }
+});
+
+document.addEventListener("click", (e) => {
+    document.querySelectorAll("details.source-citation[open]").forEach(d => { if (!d.contains(e.target)) closeCitation(d); });
+});
+
+/* =========================================
    APPLY SETTINGS + NOTICE POPUP
 ========================================= */
 const modeBadge = el("span", "mode-badge", "Study mode");
@@ -2601,6 +3058,7 @@ function applySettings() {
     applyVoice();
     updateExportVisibility();
     modeBadge.hidden = !settings.study;
+    thinkSelect.hidden = !settings.thinkingPicker;
     if (!settings.followups) clearFollowups();
 }
 
@@ -2609,7 +3067,10 @@ const SETTING_INPUTS = {
     "set-voice": "voice",
     "set-export": "export",
     "set-followups": "followups",
-    "set-study": "study"
+    "set-study": "study",
+    "set-maps": "maps",
+    "set-location": "location",
+    "set-thinking": "thinkingPicker"
 };
 
 for (const [id, key] of Object.entries(SETTING_INPUTS)) {
@@ -2628,6 +3089,15 @@ for (const [id, key] of Object.entries(SETTING_INPUTS)) {
         settings[key] = input.checked;
         saveSettings();
         applySettings();
+
+        if (key === "location" && input.checked) {              // ask for permission right away
+            readLocation(10000).then((found) => {
+                if (found) return;
+                input.checked = settings.location = false;
+                saveSettings();
+                flashStatus("Couldn't get your location. Allow location access in your browser to use this.");
+            });
+        }
     });
 }
 
@@ -2774,7 +3244,7 @@ async function runChallenge() {
                 execution: "execute",
                 appearance: "interaction-only",           // invisible unless Cloudflare needs a click
                 callback: (token) => challengeResolve?.(token),
-                "error-callback": () => { challengeReject?.(new Error("challenge failed")); return true; },
+                "error-callback": (code) => { challengeReject?.(new Error("Turnstile error " + code)); return true; },
                 "timeout-callback": () => challengeReject?.(new Error("challenge timed out"))
             });
         } else {
@@ -2784,6 +3254,12 @@ async function runChallenge() {
         turnstile.execute(turnstileWidget);
         setTimeout(() => reject(new Error("challenge timed out")), 30000);
     });
+}
+
+function storeSession(token, seconds, margin = 300) {
+    sessionToken = token;
+    sessionExpiry = Date.now() + (seconds - margin) * 1000;
+    try { sessionStorage.setItem("ai-session", JSON.stringify({ token: sessionToken, exp: sessionExpiry })); } catch { /* ignore */ }
 }
 
 async function ensureSession(force = false) {
@@ -2800,14 +3276,15 @@ async function ensureSession(force = false) {
         });
         const data = await response.json().catch(() => ({}));
 
-        if (!response.ok || !data.session) throw new Error("verify failed");
+        if (!response.ok || !data.session) {
+            console.warn("Security check rejected by the worker:", response.status, data.error || "");
+            throw new Error("verify failed");
+        }
 
-        sessionToken = data.session;
-        sessionExpiry = Date.now() + ((data.expiresInSeconds || 3600) - 300) * 1000;
-        try { sessionStorage.setItem("ai-session", JSON.stringify({ token: sessionToken, exp: sessionExpiry })); } catch { /* ignore */ }
-
+        storeSession(data.session, data.expiresInSeconds || 3600);
         return sessionToken;
-    } catch {
+    } catch (reason) {
+        console.warn("Security check failed:", reason?.message || reason);
         throw new Error(friendlyError("verify"));
     }
 }
