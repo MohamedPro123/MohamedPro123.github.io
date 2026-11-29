@@ -826,7 +826,6 @@ body.chat-fullscreen #chat-form{max-width:1000px}
       </div>
     </footer>
   </div>
-</div>
 <script>
 /* =========================================
    CONFIG
@@ -1030,7 +1029,7 @@ document.addEventListener("click", (event) => {
    WHERE THIS GOES (in your page's <script>):
    - Delete `let chatHistory = [];` near the top.
    - Replace EVERYTHING from the "MESSAGES" comment block (function addMessage...)
-     all the way to the end of the script (just before </scrip) with this file.
+     all the way to the end of the script (just before </scrit>) with this file.
      That removes your old CUSTOM CURSOR and NOTIFICATION POPUP sections: this file
      contains new versions of both.
    Keep these existing pieces: WORKER_URL, MAX_HISTORY_MESSAGES, el(), renderMarkdown(),
@@ -1043,7 +1042,7 @@ document.addEventListener("click", (event) => {
 ========================================= */
 const STORE_KEY = "gemini-chats-v2";
 const LEGACY_KEY = "gemini-chat-v1";
-const TURNSTILE_SITE_KEY = "0x4AAAAAAGXGB8cWm3ERrvdQ";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
+const TURNSTILE_SITE_KEY = "";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
 const MAX_CHATS = 5;
 const MAX_FILES = 4;                  // images + PDFs per message (the worker enforces the same limit)
 const MAX_PDFS = 2;
