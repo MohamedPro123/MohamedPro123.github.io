@@ -968,6 +968,37 @@ function renderCitations(container, sources) {
     }
 }
 
+  /* =========================================
+   MARKDOWN RENDERING
+========================================= */
+
+function renderMarkdown(text, sources = []) {
+
+    // Make sure the Markdown library has loaded.
+    if (typeof marked === "undefined") {
+        console.error("Marked.js has not loaded.");
+        return escapeHTML(text).replace(/\n/g, "<br>");
+    }
+
+    // Convert Markdown into HTML.
+    const rawHTML = marked.parse(String(text || ""), {
+        gfm: true,
+        breaks: false
+    });
+
+    // Sanitize the generated HTML before inserting it into the page.
+    const safeHTML = DOMPurify.sanitize(rawHTML);
+
+    // Put the sanitized HTML into a temporary container.
+    const container = document.createElement("div");
+    container.innerHTML = safeHTML;
+
+    // Turn [Source 1] markers into clickable citation bubbles.
+    renderCitations(container, Array.isArray(sources) ? sources : []);
+
+    return container.innerHTML;
+}
+
 /* Dropdown behaviour: one open at a time, close on outside click, keep inside the chat */
 chatMessages.addEventListener("toggle", (event) => {
 
