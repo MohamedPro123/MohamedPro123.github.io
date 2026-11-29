@@ -634,29 +634,31 @@ body.chat-fullscreen #chat-form{max-width:1000px}
   cursor: pointer;
   transition: border-color .2s ease, background-color .2s ease;
 
-  /* Hide native arrow */
   -webkit-appearance: none;
   -moz-appearance: none;
   appearance: none;
 
-  /* Combined background: color + arrow + no-repeat + position */
-  background: rgba(255, 255, 255, .08) url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23e4e4e7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>") no-repeat right 14px center;
+  background-color: rgba(255, 255, 255, .08) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 24 24' fill='none' stroke='%23e4e4e7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 14px 14px !important;
 }
 
 .think-select:hover,
 .think-select:focus {
   border-color: #38bdf8;
-  /* Only change background-color so the arrow image stays intact */
-  background-color: rgba(56, 189, 248, .12);
+  background-color: rgba(56, 189, 248, .12) !important;
 }
 
 @media (max-width: 600px) {
   .think-select {
     width: 84px;
     padding: 0 28px 0 10px;
-    background-position: right 10px center;
+    background-position: right 10px center !important;
   }
 }
+
 
 
 /* ---------- Google Maps place cards ---------- */
