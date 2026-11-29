@@ -248,30 +248,19 @@ nav a:hover::after{transform:scaleX(1)}
 .source-external{color:#71717a;font-size:13px;flex-shrink:0;transition:color .2s ease}
 .source-card:hover .source-external{color:#38bdf8}
 
-/* ---------- Smooth fade-in and fade-out for citation bubbles ---------- */
-.source-citation::details-content {
-  opacity: 0;
-  transform: translateY(-4px);
-  transition: 
-    opacity 0.2s ease, 
-    transform 0.2s ease, 
-    display 0.2s allow-discrete, 
-    content-visibility 0.2s allow-discrete;
-}
-
-.source-citation[open]::details-content {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Ensures the opening animation triggers smoothly from display: none */
-@starting-style {
-  .source-citation[open]::details-content {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-}
-
+/* ---------- Inline citation bubbles ---------- */
+.source-citation{display:inline-block;position:relative;vertical-align:middle;margin:0 2px;font-size:.82em;line-height:1.4}
+.source-citation summary{display:inline-flex;align-items:center;gap:7px;max-width:240px;padding:4px 9px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:rgba(255,255,255,.075);color:#e4e4e7;list-style:none;user-select:none;transition:background .2s ease,border-color .2s ease}
+.source-citation summary::-webkit-details-marker{display:none}
+.source-citation summary:hover,.source-citation[open] summary{background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.45)}
+.citation-favicon{width:15px;height:15px;object-fit:contain;flex-shrink:0;border-radius:3px}
+.citation-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#dbeafe}
+.citation-more{flex-shrink:0;color:#7dd3fc;font-size:.9em;font-weight:700}
+.citation-list{position:absolute;left:0;top:calc(100% + 7px);z-index:50;width:min(320px,70vw);padding:7px;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:rgba(12,15,25,.98);box-shadow:0 12px 35px rgba(0,0,0,.45)}
+.citation-source{display:flex;align-items:center;gap:10px;padding:9px;border-radius:8px;color:#e4e4e7;text-decoration:none;transition:background .2s ease}
+.citation-source:hover{background:rgba(56,189,248,.12)}
+.citation-source img{width:20px;height:20px;flex-shrink:0;object-fit:contain;border-radius:4px}
+.citation-source-arrow{margin-left:auto;color:#7dd3fc;flex-shrink:0}
 
 /* ---------- Footer ---------- */
 .chat-footer{padding:20px 25px;background:rgba(0,0,0,.35);border-top:1px solid rgba(255,255,255,.12)}
@@ -668,7 +657,6 @@ body.chat-fullscreen #chat-form{max-width:1000px}
     background-position: right 10px center;
   }
 }
-
 
 
 /* ---------- Google Maps place cards ---------- */
