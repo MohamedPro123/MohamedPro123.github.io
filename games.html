@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="google-site-verification" content="0w1x-bmw4xbF6V5ssZ7JbDd8HiMZ-rZFypp4nvNYdhY" /> <!-- Google verification -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="https://imglink.cc/cdn/FAZgNUSOPk.png">
+  <title>Mohamed's Website</title>
+
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet">
+  
+  <style>
+
+    
+    /* Removes default browser spacing so the black bar touches the edges */
+    body {
+      margin: 0;
+        font-family: 'Google Sans', Arial, sans-serif;
+      background-color: #0d0d12;
+    background-image: url('https://imglink.cc/cdn/mJXIEE9M_k.jpg');
+    background-size: cover;        /* Scales image to cover the whole screen */
+    background-repeat: no-repeat;  /* Prevents the image from tiling */
+    background-position: center;   /* Centers the image */      color: #e4e4e7;
+      line-height: 1.6;
+        overflow-x: clip; /* Prevents sideways scrolling while letting the bottom glow show */
+        overflow-y: visible;
+    }
+
+
+
+    
+    /* The  header bar at the top */
+header {
+  position: relative;
+  background-color: #000000;
+  color: #ffffff;
+  padding: 20px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  z-index: 1;
+}
+
+/* Diffused Multi-Color RGB Glow */
+header::before {
+  content: "";
+  position: absolute;
+  inset: 0; /* Keeps bounds tight so blur doesn't bleed horizontally */
+  background: linear-gradient(
+    90deg, 
+    #ff0055, 
+    #ff7700, 
+    #ffdd00, 
+    #00ff88, 
+    #00bbff, 
+    #aa00ff, 
+    #ff0055
+  );
+  background-size: 200% 200%;
+  filter: blur(18px);
+  opacity: 0.85;
+  z-index: -1;
+  animation: rgbShift 6s linear infinite;
+}
+
+/* Keep social icons together in a clean row */
+.social-icons {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.social-icon {
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Mobile Layout Adjustments */
+@media (max-width: 600px) {
+  header {
+    flex-direction: column;
+    text-align: center;
+    padding: 16px 20px;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+  }
+}
+
+@keyframes rgbShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+
+
+
+
+    @view-transition {
+  navigation: auto;
+}
+
+
+
+
+blockquote {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.75rem;
+  background: rgba(15, 23, 42, 0.15);
+  backdrop-filter: blur(8px);
+  color: #f8fafc;
+  border-radius: 0 8px 8px 0;
+}
+
+blockquote::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+  transition: all 0.3s ease;
+}
+
+blockquote:hover::before {
+  background: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 255, 255, 0.8);
+}
+
+
+
+
+
+
+
+
+
+    
+
+
+    header h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+  nav a {
+  position: relative;
+  color: #ffffff;
+  text-decoration: none;
+  margin-left: 20px;
+  font-size: 0.95rem;
+  padding-bottom: 4px;
+}
+
+nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: #ffffff;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+nav a:hover::after {
+  transform: scaleX(1);
+}
+
+
+
+
+
+
+
+
+
+    
+    /* Keeps the main text centered and easy to read */
+    main {
+      max-width: 700px;
+      margin: 60px auto;
+      padding: 0 20px;
+    }
+html {
+  scroll-behavior: smooth;
+}
+
+    h2 {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+.media-list {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  max-width: 700px;
+  font-family: 'Product Sans', system-ui, -apple-system, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+  overflow: hidden; /* Keeps hover states inside the rounded corners */
+}
+
+.media-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.media-item:last-child {
+  border-bottom: none;
+}
+
+.media-item:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Makes the project title and description readable on dark mode */
+.media-item a {
+  color: #38bdf8;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.media-item p {
+  color: #a1a1aa;
+  margin: 4px 0 0 0;
+  font-size: 0.9rem;
+}
+
+.item-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  corner-shape: squircle;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+
+.item-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.item-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.item-subtext {
+  margin: 4px 0 0 0;
+  font-size: 0.875rem;
+  color: #6b7280; /* Muted gray for visual hierarchy */
+  line-height: 1.4;
+}
+
+a {
+  color: #38bdf8;
+  text-decoration: none;
+  transition: color 0.2s ease;
+     animation: pulse-glow 2s ease-in-out infinite;
+    font-weight: bold;
+}
+
+a:hover {
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+     animation: pulse-glow 2s ease-in-out infinite;
+}
+
+/* 1. Define what the animation actually does */
+@keyframes pulse-glow {
+  0%, 100% {
+    text-shadow: 0 0 4px rgba(56, 189, 248, 0.3);
+  }
+  50% {
+    text-shadow: 0 0 14px rgba(56, 189, 248, 0.9);
+  }
+}
+    
+    header h1 {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+}
+
+    .frosted-card {
+  /* 1. Semi-transparent background */
+  background: rgba(255, 255, 255, 0.1); 
+  
+  /* 2. The blur effect */
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px); /* Safari support */
+  
+  /* 3. Subtle border and shadow for depth */
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+  padding: 24px
+
+
+
+}
+
+
+
+
+
+
+
+
+      .social-icons {
+    display: flex;
+    align-items: center;
+    gap: 24px; /* Increased from 15px for wider spacing */
+  }
+
+  .social-icon {
+    color: #ffffff;
+    display: flex;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .social-icon:hover {
+    opacity: 0.9; /* Slightly fades the white icon */
+    transform: translateY(-2px); /* Gently lifts the icon up */
+  }
+
+
+
+
+    
+
+
+
+    
+    /* Only apply on devices with a mouse/trackpad */
+@media (hover: hover) and (pointer: fine) {
+  body, a, button {
+    cursor: none; /* Hide default cursor */
+  }
+
+  /* Instant center dot */
+  .cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 6px;
+    background-color: #00f3ff;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #00f3ff;
+    pointer-events: none;
+    z-index: 10000;
+    transform: translate(-50%, -50%);
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  /* Smooth trailing outer ring */
+  .cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 14px;
+    height: 14px;
+    border: 2px solid rgba(0, 243, 255, 0.8);
+    border-radius: 50%;
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4), inset 0 0 8px rgba(0, 243, 255, 0.2);
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  /* Hover state over links and buttons */
+  .cursor-ring.hover {
+    width: 12px;
+    height: 12px;
+    border-color: #8af9ff;
+    box-shadow: 0 0 16px rgba(138, 249, 255, 0.6), inset 0 0 10px rgba(138, 249, 255, 0.3);
+  }
+
+  .cursor-dot.hover {
+    background-color: #8af9ff;
+    box-shadow: 0 0 8px #8af9ff;
+  }
+
+  /* Click/active state */
+  .cursor-ring.click {
+    width: 8px;
+    height: 8px;
+  }
+}
+
+/* Hide custom elements on touch screens */
+@media (hover: none) and (pointer: coarse) {
+  .cursor-dot, .cursor-ring {
+    display: none;
+  }
+}
+
+
+
+
+/* fix on mobile */
+    @media (max-width: 768px) {
+  header div {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+  }
+
+  header h1 {
+    position: static !important;
+    display: block !important;
+    margin: 0 0 12px 0 !important; /* Forces space below the title */
+    padding: 0 !important;
+    line-height: 1.2 !important;
+    transform: none !important;
+  }
+
+  header nav {
+    position: static !important;
+    display: flex !important;
+    justify-content: center !important;
+    gap: 16px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.2 !important;
+    transform: none !important;
+  }
+
+  header nav a {
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+
+    /* Disable RGB ON MOBILE */
+    @media (max-width: 768px) {
+  header {
+    background: #000000 !important;
+  }
+
+  header::before {
+    display: none !important;
+    animation: none !important;
+  }
+
+    /* Container grid for your game library */
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+      padding: 20px;
+      background-color: #121212;
+    }
+
+    /* Clickable cover card */
+    .game-cover {
+      display: block;
+      position: relative;
+      aspect-ratio: 2 / 3; /* Standard vertical box art ratio */
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #1e1e1e;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      text-decoration: none;
+    }
+
+    /* Hover lift & glow effect */
+    .game-cover:hover {
+      transform: translateY(-6px) scale(1.03);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Custom cover image */
+    .game-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Text overlay container */
+    .game-info {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 36px 12px 12px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 35%, transparent);
+      font-family: sans-serif;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .game-cover:hover .game-info {
+      opacity: 1;
+    }
+
+    /* Main game title */
+    .game-title {
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    /* One-sentence subtext / disclaimer */
+    .game-subtext {
+      color: #cccccc;
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.35;
+    }
+    
+
+
+    
+
+    
+  </style>
+</head>
+<body>
+
+  <div class="cursor-dot"></div>
+<div class="cursor-ring"></div>
+  
+
+
+<header>
+  <div>
+    <h1 style="font-family: 'Google Sans', Arial, sans-serif; font-weight: bold; letter-spacing: -1px; margin: 0;">
+      Mohamed's Website
+    </h1>
+    <nav style="margin-top: 6px;">
+      <b><i><a href="https://mohamedpro123.github.io/" style="margin-right: 8px; color: #ffffff;">About</a></i></b>
+      <b><i><a href="https://www.instagram.com/mohamedhshcs/"  style="margin-right: 8px; color: #ffffff;">Contact</a></i></b>
+      <b><i><a href="https://mohamedpro123.github.io/ai" style="margin-right: 8px; color: #ffffff;">AI</a></i></b>
+      <b><i><a href="https://mohamedpro123.github.io/forum" style="color: #ffffff;">Forums</a></i></b>
+
+    </nav>
+  </div>
+
+  <div class="social-icons">
+    <!-- GitHub Link -->
+    <a href="https://github.com/MohamedPro123" target="_blank" rel="noopener noreferrer" aria-label="GitHub Profile" class="social-icon">
+      <svg height="28" width="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path>
+      </svg>
+    </a>
+
+    <!-- YouTube Link -->
+    <a href="https://www.youtube.com/@mohamedaHSHCS" target="_blank" rel="noopener noreferrer" aria-label="YouTube Channel" class="social-icon">
+      <svg height="32" width="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"></path>
+      </svg>
+    </a>
+
+    <!-- Instagram Link -->
+    <a href="https://www.instagram.com/mohamedhshcs/" target="_blank" rel="noopener noreferrer" aria-label="Instagram Profile" class="social-icon">
+      <svg height="28" width="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"></path>
+      </svg>
+    </a>
+  </div>
+</header>
+
+
+
+
+
+  <main>
+
+<h2>Games</h2>
+<p>Life is gaming.</p>
+
+      <div class="game-grid">
+    <!-- Game 1 -->
+    <a href="https://wasmarcade.com/gta-5" class="game-cover" target="_blank">
+      <img src="https://i.redd.it/77t0gd8orz1c1.jpg" alt="Game 1 Cover">
+      <div class="game-info">
+        <span class="game-title">GTA V</span>
+        <span class="game-subtext">Note: it will take a while to load.</span>
+      </div>
+    </a>
+
+    <!-- Game 2 -->
+    <a href="https://fifa14.online/" class="game-cover" target="_blank">
+      <img src="https://imglink.cc/cdn/u2tigpkSDK.jpg" alt="Game 2 Cover">
+      <div class="game-info">
+        <span class="game-title">FIFA 14</span>
+        <span class="game-subtext">The PSP version.</span>
+      </div>
+    </a>
+
+    <!-- Game 3 -->
+    <a href="https://example.com" class="game-cover" target="_blank">
+      <img src="https://m.media-amazon.com/images/M/MV5BYzlmZmUyMzEtYjY1Yy00MjJiLTkzMjctM2JhNzVmYTlhNjJhXkEyXkFqcGc@._V1_.jpg" alt="Game 3 Cover">
+      <div class="game-info">
+        <span class="game-title">PES 2013</span>
+        <span class="game-subtext">Proper PC port with good graphics and controller support.</span>
+      </div>
+    </a>
+  </div>
+
+  </main>
+
+
+    <script>const dot = document.querySelector('.cursor-dot');
+const ring = document.querySelector('.cursor-ring');
+
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let ringX = mouseX;
+let ringY = mouseY;
+
+// Lower = smoother/slower lag, Higher = snappier (0.1 to 0.3 is ideal)
+const speed = 0.18;
+
+// Track mouse position
+window.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+
+  // Move center dot immediately
+  dot.style.left = `${mouseX}px`;
+  dot.style.top = `${mouseY}px`;
+});
+
+// Smooth animation loop for the outer ring
+function animateRing() {
+  ringX += (mouseX - ringX) * speed;
+  ringY += (mouseY - ringY) * speed;
+
+  ring.style.left = `${ringX}px`;
+  ring.style.top = `${ringY}px`;
+
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+
+// Expand & change color on interactive elements
+const clickables = document.querySelectorAll('a, button, input, [role="button"]');
+clickables.forEach((el) => {
+  el.addEventListener('mouseenter', () => {
+    ring.classList.add('hover');
+    dot.classList.add('hover');
+  });
+  el.addEventListener('mouseleave', () => {
+    ring.classList.remove('hover');
+    dot.classList.remove('hover');
+  });
+});
+
+// Pulse inward on click
+window.addEventListener('mousedown', () => ring.classList.add('click'));
+window.addEventListener('mouseup', () => ring.classList.remove('click'));
+</script>
+  
+</body>
+  
+</html>
