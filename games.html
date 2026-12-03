@@ -472,58 +472,94 @@ a:hover {
     animation: none !important;
   }
 
-    /* Container grid for your game library */
     .game-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 20px;
-      padding: 20px;
-      background-color: #121212;
+      grid-template-columns: repeat(auto-fit, 200px); /* Fixed 200px width per cover */
+      justify-content: center; /* Centers the entire grid */
+      gap: 24px;
+      padding: 40px 20px;
+      background: radial-gradient(circle at top, #1f242d 0%, #101216 100%);
+      min-height: 100vh;
     }
 
-    /* Clickable cover card */
+    /* Wrapper holding both the cover and the glass card underneath */
+    .game-item {
+      display: flex;
+      flex-direction: column;
+      width: 200px;
+      text-decoration: none;
+      transition: transform 0.25s ease;
+    }
+
+    .game-item:hover {
+      transform: translateY(-6px);
+    }
+
+    /* Physical game case styling */
     .game-cover {
-      display: block;
       position: relative;
-      aspect-ratio: 2 / 3; /* Standard vertical box art ratio */
-      border-radius: 10px;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: 4px 10px 10px 4px; /* Squared spine edge, rounded outer edge */
       overflow: hidden;
       background-color: #1e1e1e;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-      text-decoration: none;
+      box-shadow: 
+        0 10px 20px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35); /* Top plastic case bevel */
+      transition: box-shadow 0.25s ease;
     }
 
-    /* Hover lift & glow effect */
-    .game-cover:hover {
-      transform: translateY(-6px) scale(1.03);
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.65);
+    .game-item:hover .game-cover {
+      box-shadow: 
+        0 16px 28px rgba(0, 0, 0, 0.75),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
     }
 
-    /* Custom cover image */
+    /* Realistic plastic case spine crease & glossy sheen */
+    .game-cover::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.18) 0px,
+        rgba(0, 0, 0, 0.45) 5px,
+        rgba(255, 255, 255, 0.15) 8px,
+        transparent 14px
+      );
+      pointer-events: none;
+    }
+
+    /* Custom cover image constrained to fit neatly */
     .game-cover img {
       width: 100%;
       height: 100%;
+      max-width: 200px;
+      max-height: 300px;
       object-fit: cover;
       display: block;
     }
 
-    /* Text overlay container */
-    .game-info {
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 36px 12px 12px;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 35%, transparent);
+    /* Frosted glass card underneath the cover */
+    .glass-card {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
       font-family: sans-serif;
-      opacity: 0;
-      transition: opacity 0.25s ease;
       display: flex;
       flex-direction: column;
       gap: 4px;
+      transition: background 0.25s ease, border-color 0.25s ease;
     }
 
-    .game-cover:hover .game-info {
-      opacity: 1;
+    .game-item:hover .glass-card {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
     }
 
     /* Main game title */
@@ -531,17 +567,16 @@ a:hover {
       color: #ffffff;
       font-size: 14px;
       font-weight: 700;
-      line-height: 1.2;
+      line-height: 1.25;
     }
 
     /* One-sentence subtext / disclaimer */
     .game-subtext {
-      color: #cccccc;
+      color: #b8c0cc;
       font-size: 11px;
       font-weight: 400;
-      line-height: 1.35;
+      line-height: 1.4;
     }
-    
 
 
     
@@ -603,34 +638,41 @@ a:hover {
 <h2>Games</h2>
 <p>Life is gaming.</p>
 
-      <div class="game-grid">
+       <div class="game-grid">
     <!-- Game 1 -->
-    <a href="https://wasmarcade.com/gta-5" class="game-cover" target="_blank">
-      <img src="https://i.redd.it/77t0gd8orz1c1.jpg" alt="Game 1 Cover">
-      <div class="game-info">
+    <a href="https://wasmarcade.com/gta-5" class="game-item" target="_blank">
+      <div class="game-cover">
+        <img src="https://i.redd.it/77t0gd8orz1c1.jpg" alt="GTA V Cover">
+      </div>
+      <div class="glass-card">
         <span class="game-title">GTA V</span>
         <span class="game-subtext">Note: it will take a while to load.</span>
       </div>
     </a>
 
     <!-- Game 2 -->
-    <a href="https://fifa14.online/" class="game-cover" target="_blank">
-      <img src="https://imglink.cc/cdn/u2tigpkSDK.jpg" alt="Game 2 Cover">
-      <div class="game-info">
+    <a href="https://fifa14.online/" class="game-item" target="_blank">
+      <div class="game-cover">
+        <img src="https://imglink.cc/cdn/u2tigpkSDK.jpg" alt="FIFA 14 Cover">
+      </div>
+      <div class="glass-card">
         <span class="game-title">FIFA 14</span>
         <span class="game-subtext">The PSP version.</span>
       </div>
     </a>
 
     <!-- Game 3 -->
-    <a href="https://example.com" class="game-cover" target="_blank">
-      <img src="https://m.media-amazon.com/images/M/MV5BYzlmZmUyMzEtYjY1Yy00MjJiLTkzMjctM2JhNzVmYTlhNjJhXkEyXkFqcGc@._V1_.jpg" alt="Game 3 Cover">
-      <div class="game-info">
+    <a href="https://example.com" class="game-item" target="_blank">
+      <div class="game-cover">
+        <img src="https://m.media-amazon.com/images/M/MV5BYzlmZmUyMzEtYjY1Yy00MjJiLTkzMjctM2JhNzVmYTlhNjJhXkEyXkFqcGc@._V1_.jpg" alt="PES 2013 Cover">
+      </div>
+      <div class="glass-card">
         <span class="game-title">PES 2013</span>
         <span class="game-subtext">Proper PC port with good graphics and controller support.</span>
       </div>
     </a>
   </div>
+
 
   </main>
 
