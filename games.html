@@ -517,18 +517,19 @@ a:hover {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
-/* Main Grid Container */
 .game-grid {
   display: grid;
-  /* Wider columns (260px+) so the glass cards have plenty of breathing room */
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 28px;
-  max-width: 1120px;
+  /* Allows 3 cards to sit side-by-side inside a ~900px container */
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 24px;
+  width: 100%;
+  max-width: 900px; /* Match this to your rainbow header's width */
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 36px 28px;
+  
+  /* Keep your existing glass styles below */
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-
-  /* Crisp, low-blur transparent glass */
   background: linear-gradient(
     135deg,
     rgba(255, 255, 255, 0.08) 0%,
@@ -537,15 +538,14 @@ a:hover {
   backdrop-filter: blur(7px) saturate(140%);
   -webkit-backdrop-filter: blur(7px) saturate(140%);
   border-radius: 24px;
-  
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-top-color: rgba(255, 255, 255, 0.42);
   border-left-color: rgba(255, 255, 255, 0.3);
-  
   box-shadow: 
     0 24px 48px rgba(0, 0, 0, 0.28),
     inset 0 1px 1px rgba(255, 255, 255, 0.35);
 }
+
 
 /* Wrapper holding both the cover and the wide glass card */
 .game-item {
@@ -560,6 +560,14 @@ a:hover {
 .game-item:hover {
   transform: translateY(-6px);
 }
+    .game-item:hover .glass-card {
+  border-color: rgba(255, 200, 120, 0.55);
+  box-shadow: 
+    0 14px 30px rgba(0, 0, 0, 0.3),
+    0 0 18px rgba(255, 165, 80, 0.2),
+    inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
 
 /* Smaller physical game case */
 .game-cover {
