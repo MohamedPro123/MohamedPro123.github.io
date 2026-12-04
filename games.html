@@ -364,7 +364,7 @@ a:hover {
   }
 
   /* Instant center dot */
-  .cursor-dot {
+.cursor-dot {
     position: fixed;
     top: 0;
     left: 0;
@@ -377,10 +377,10 @@ a:hover {
     z-index: 1000002;
     transform: translate(-50%, -50%);
     transition: background-color 0.2s ease, box-shadow 0.2s ease;
-  }
+}
 
-  /* Smooth trailing outer ring */
-  .cursor-ring {
+/* Smooth trailing outer ring */
+.cursor-ring {
     position: fixed;
     top: 0;
     left: 0;
@@ -388,13 +388,16 @@ a:hover {
     height: 14px;
     border: 2px solid rgba(0, 243, 255, 0.8);
     border-radius: 50%;
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4), inset 0 0 8px rgba(0, 243, 255, 0.2);
+    box-shadow: 0 0 12px rgba(0, 243, 255, 0.4),
+                inset 0 0 8px rgba(0, 243, 255, 0.2);
     pointer-events: none;
     z-index: 1000001;
     transform: translate(-50%, -50%);
-    transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-
+    transition: width 0.2s ease,
+                height 0.2s ease,
+                border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
   /* Hover state over links and buttons */
   .cursor-ring.hover {
     width: 12px;
@@ -474,63 +477,144 @@ a:hover {
     }
 
 
- /* Popup must stay above all page elements */
-.popup-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 999999;
-    cursor: default;
-    pointer-events: auto;
-}
+    /* Popups */
+      /* POPUP SYSTEM */
 
-/* Popup container */
-.notification-popup {
-    position: relative;
-    z-index: 1000000;
-    cursor: default;
-}
+        .popup-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0,0,0,.78);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            transition: opacity .25s ease;
+        }
 
-/* Consistent button layout */
-.popup-footer {
-    flex-shrink: 0;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-    padding: 0 22px 20px;
-}
+        .popup-overlay[hidden] {
+            display: none;
+        }
 
-/* Both buttons */
-.popup-confirm,
-.popup-cancel {
-    min-width: 105px;
-    min-height: 42px;
-    padding: 10px 20px;
-    border-radius: 6px;
-    font-size: .9rem;
-    font-weight: 600;
-    font-family: inherit;
-    cursor: pointer;
-    transition: background .2s ease,
-                color .2s ease,
-                border-color .2s ease,
-                transform .2s ease;
-}
+        .popup-overlay.active {
+            opacity: 1;
+        }
 
-/* OK button */
-.popup-confirm {
-    border: 1px solid #00d9ff;
-    background: #00d9ff;
-    color: #000;
-}
+        .notification-popup {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            max-height: min(85vh, 850px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(0,220,255,.35);
+            border-radius: 10px;
+            background: #080810;
+            color: white;
+            box-shadow:
+                0 0 25px rgba(0,200,255,.12),
+                0 15px 60px rgba(0,0,0,.7);
+            transform: translateY(20px) scale(.97);
+            transition: transform .3s ease;
+        }
 
-.popup-confirm:hover {
-    background: #00b8dc;
-    border-color: #00b8dc;
-    transform: translateY(-1px);
-}
+        .popup-overlay.active .notification-popup {
+            transform: translateY(0) scale(1);
+        }
 
-/* Cancel button */
+        .popup-header {
+            position: relative;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 17px 22px;
+            background: #000;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+
+        .popup-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(
+                90deg,
+                #ff0055,#ff7700,#ffdd00,#00ff88,
+                #00bbff,#aa00ff,#ff0055
+            );
+            background-size: 200% 200%;
+            animation: rgbShift 6s linear infinite;
+        }
+
+        .popup-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .popup-close {
+            border: 0;
+            background: transparent;
+            color: #aaa;
+            font-size: 27px;
+            line-height: 1;
+            transition: .2s;
+        }
+
+        .popup-close:hover {
+            color: #00d9ff;
+            transform: rotate(90deg);
+        }
+
+        .popup-content {
+            padding: 22px;
+            overflow-y: auto;
+        }
+
+        .popup-content h3 {
+            margin: 0 0 9px;
+            color: #00d9ff;
+            font-size: 1.2rem;
+        }
+
+        .popup-content p {
+            margin: 0;
+            color: #bbb;
+            line-height: 1.65;
+            font-size: .95rem;
+            white-space: pre-wrap;
+        }
+
+        .popup-footer {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 0 22px 20px;
+        }
+
+        .popup-confirm {
+            padding: 10px 20px;
+            border: 1px solid #00d9ff;
+            border-radius: 6px;
+            background: transparent;
+            color: #00d9ff;
+            font-size: .9rem;
+            transition: .2s;
+        }
+
+        .popup-confirm:hover {
+            background: #00d9ff;
+            color: #000;
+        }
+
+ /* Cancel button */
 .popup-cancel {
     border: 1px solid rgba(255,255,255,.25);
     background: rgba(255,255,255,.08);
@@ -544,17 +628,6 @@ a:hover {
     transform: translateY(-1px);
 }
 
-/* Keyboard focus */
-.popup-confirm:focus-visible,
-.popup-cancel:focus-visible {
-    outline: 2px solid white;
-    outline-offset: 3px;
-}
-
-/* Close button */
-.popup-close {
-    cursor: pointer;
-}
     
 
   @import url('https://googleapis.com');
