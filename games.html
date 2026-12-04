@@ -189,12 +189,14 @@ nav a:hover::after {
 
 
     
-    /* Keeps the main text centered and easy to read */
-    main {
-      max-width: 700px;
-      margin: 60px auto;
-      padding: 0 20px;
-    }
+main {
+  width: 100%;
+  max-width: 1120px;
+  box-sizing: border-box;
+  margin: 50px auto;
+  padding: 0 20px;
+}
+    
 html {
   scroll-behavior: smooth;
 }
@@ -475,6 +477,28 @@ a:hover {
     animation: none !important;
   }
     }
+
+    *,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.game-grid {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.game-item {
+  min-width: 0;
+}
+
+.game-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 
     /* Popups */
