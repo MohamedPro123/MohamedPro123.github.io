@@ -474,6 +474,150 @@ a:hover {
     }
 
 
+    /* Popups */
+      /* POPUP SYSTEM */
+
+        .popup-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0,0,0,.78);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            transition: opacity .25s ease;
+        }
+
+        .popup-overlay[hidden] {
+            display: none;
+        }
+
+        .popup-overlay.active {
+            opacity: 1;
+        }
+
+        .notification-popup {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            max-height: min(85vh, 850px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(0,220,255,.35);
+            border-radius: 10px;
+            background: #080810;
+            color: white;
+            box-shadow:
+                0 0 25px rgba(0,200,255,.12),
+                0 15px 60px rgba(0,0,0,.7);
+            transform: translateY(20px) scale(.97);
+            transition: transform .3s ease;
+        }
+
+        .popup-overlay.active .notification-popup {
+            transform: translateY(0) scale(1);
+        }
+
+        .popup-header {
+            position: relative;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 17px 22px;
+            background: #000;
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+
+        .popup-header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(
+                90deg,
+                #ff0055,#ff7700,#ffdd00,#00ff88,
+                #00bbff,#aa00ff,#ff0055
+            );
+            background-size: 200% 200%;
+            animation: rgbShift 6s linear infinite;
+        }
+
+        .popup-header h2 {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .popup-close {
+            border: 0;
+            background: transparent;
+            color: #aaa;
+            font-size: 27px;
+            line-height: 1;
+            transition: .2s;
+        }
+
+        .popup-close:hover {
+            color: #00d9ff;
+            transform: rotate(90deg);
+        }
+
+        .popup-content {
+            padding: 22px;
+            overflow-y: auto;
+        }
+
+        .popup-content h3 {
+            margin: 0 0 9px;
+            color: #00d9ff;
+            font-size: 1.2rem;
+        }
+
+        .popup-content p {
+            margin: 0;
+            color: #bbb;
+            line-height: 1.65;
+            font-size: .95rem;
+            white-space: pre-wrap;
+        }
+
+        .popup-footer {
+            flex-shrink: 0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 9px;
+            padding: 0 22px 20px;
+        }
+
+        .popup-confirm {
+            padding: 10px 20px;
+            border: 1px solid #00d9ff;
+            border-radius: 6px;
+            background: transparent;
+            color: #00d9ff;
+            font-size: .9rem;
+            transition: .2s;
+        }
+
+        .popup-confirm:hover {
+            background: #00d9ff;
+            color: #000;
+        }
+
+        .popup-cancel {
+            padding: 10px 18px;
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 6px;
+            background: rgba(255,255,255,.06);
+            color: #ccc;
+        }
     
 
   @import url('https://googleapis.com');
@@ -694,6 +838,32 @@ a:hover {
 </head>
 <body>
 
+  <!-- REUSABLE POPUP -->
+
+<div class="popup-overlay" id="notificationPopup" hidden>
+    <div
+        class="notification-popup"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="popupTitle"
+    >
+        <div class="popup-header">
+            <h2 id="popupTitle">Community Forum</h2>
+
+            <button
+                class="popup-close"
+                id="popupClose"
+                type="button"
+                aria-label="Close popup"
+            >×</button>
+        </div>
+
+        <div class="popup-content" id="popupContent"></div>
+
+        <div class="popup-footer" id="popupFooter"></div>
+    </div>
+</div>
+
   <div class="cursor-dot"></div>
 <div class="cursor-ring"></div>
   
@@ -751,13 +921,13 @@ a:hover {
 
        <div class="game-grid">
     <!-- Game 1 -->
-    <a href="https://wasmarcade.com/gta-5" class="game-item" target="_blank">
+    <a href="https://wasmarcade.com/gta-5" id="gta5Link" class="game-item" target="_blank">
       <div class="game-cover">
         <img src="https://i.redd.it/77t0gd8orz1c1.jpg" alt="GTA V Cover">
       </div>
       <div class="glass-card">
         <span class="game-title">GTA V</span>
-        <span class="game-subtext">Note: it will take a while to load.</span>
+        <span class="game-subtext">Doesn't work on slow school computers.</span>
       </div>
     </a>
 
@@ -837,6 +1007,192 @@ clickables.forEach((el) => {
 // Pulse inward on click
 window.addEventListener('mousedown', () => ring.classList.add('click'));
 window.addEventListener('mouseup', () => ring.classList.remove('click'));
+
+
+      
+/* =========================================
+   2. POPUP SYSTEM
+========================================= */
+
+const popup = document.getElementById("notificationPopup");
+const popupTitle = document.getElementById("popupTitle");
+const popupContent = document.getElementById("popupContent");
+const popupFooter = document.getElementById("popupFooter");
+const popupClose = document.getElementById("popupClose");
+
+function openPopup(title, heading, message, buttons = [], options = {}) {
+    previousFocus = document.activeElement;
+    popupCanClose = options.closable !== false;
+
+    popupTitle.textContent = title;
+
+    popupContent.replaceChildren();
+
+    if (heading) {
+        const h3 = document.createElement("h3");
+        h3.textContent = heading;
+        popupContent.appendChild(h3);
+    }
+
+    if (message) {
+        const p = document.createElement("p");
+        p.textContent = message;
+        popupContent.appendChild(p);
+    }
+
+    popupFooter.replaceChildren();
+
+    for (const buttonInfo of buttons) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.textContent = buttonInfo.text;
+        button.className = buttonInfo.primary
+            ? "popup-confirm"
+            : "popup-cancel";
+
+        button.addEventListener("click", buttonInfo.action);
+
+        popupFooter.appendChild(button);
+    }
+
+    popupClose.hidden = !popupCanClose;
+
+    popup.hidden = false;
+    document.body.style.overflow = "hidden";
+
+    requestAnimationFrame(() => {
+        popup.classList.add("active");
+
+        const firstButton = popupFooter.querySelector("button");
+        if (firstButton) firstButton.focus();
+        else popupClose.focus();
+    });
+}
+
+function closePopup() {
+    if (popup.hidden || !popupCanClose) return;
+
+    popup.classList.remove("active");
+
+    setTimeout(() => {
+        popup.hidden = true;
+        document.body.style.overflow = "";
+
+        if (previousFocus && typeof previousFocus.focus === "function") {
+            previousFocus.focus();
+        }
+    }, 250);
+}
+
+function showMessage(title, message) {
+    openPopup(
+        title,
+        title,
+        message,
+        [{ text: "OK", primary: true, action: closePopup }]
+    );
+}
+
+function askConfirmation(title, message) {
+    return new Promise(resolve => {
+        openPopup(
+            title,
+            title,
+            message,
+            [
+                {
+                    text: "Cancel",
+                    action: () => {
+                        closePopup();
+                        resolve(false);
+                    }
+                },
+                {
+                    text: "Confirm",
+                    primary: true,
+                    action: () => {
+                        closePopup();
+                        resolve(true);
+                    }
+                }
+            ]
+        );
+    });
+}
+
+popupClose.addEventListener("click", closePopup);
+
+popup.addEventListener("click", event => {
+    if (event.target === popup) closePopup();
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !popup.hidden) {
+        closePopup();
+    }
+
+    if (event.key === "Tab" && !popup.hidden) {
+        const focusable = [
+            ...popup.querySelectorAll(
+                'button:not([hidden]), input:not([hidden]), textarea:not([hidden]), select:not([hidden])'
+            )
+        ].filter(element => !element.disabled);
+
+        if (!focusable.length) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    }
+});
+
+      /* =========================================
+   GTA V REDIRECT CONFIRMATION
+========================================= */
+
+const gta5Link = document.getElementById("gta5Link");
+
+gta5Link.addEventListener("click", function(event) {
+
+    // Prevent immediate navigation
+    event.preventDefault();
+
+    // Get the destination URL
+    const destination = this.href;
+
+    // Display confirmation popup
+    openPopup(
+        "GTA V",
+        "Before you continue",
+        "GTA V takes a long time (several minutes) to load because it is a large game, and doesn't work well on slower school computers. To play, click 'OK', then click Sandbox or Story mode (sandbox mode recommended). Pay attention to the prompts at the bottom while loading in and use the keyboard to choose what options you want.",
+        [
+            {
+                text: "Cancel",
+                action: closePopup
+            },
+            {
+                text: "OK",
+                primary: true,
+                action: () => {
+                    closePopup();
+
+                    // Redirect only after clicking OK
+                    window.location.href = destination;
+                }
+            }
+        ]
+    );
+
+});
+
 </script>
   
 </body>
