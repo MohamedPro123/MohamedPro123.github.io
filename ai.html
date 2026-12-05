@@ -701,6 +701,103 @@ body.chat-fullscreen #chat-form{max-width:1000px}
 .place-card .place-links{padding-top:6px}
 .places-note a{color:#8b8b9a;text-decoration:underline}
 .places-note a:hover{color:#fff}
+
+  /* =====================================================================
+   v10: Inline citations with source titles
+===================================================================== */
+
+/* Keep citation bubbles inline with the surrounding text */
+.source-citation {
+    display: inline-block;
+    position: relative;
+    vertical-align: baseline;
+    margin: 0 2px;
+    font-size: .78em;
+    line-height: normal;
+}
+
+/* Citation bubble */
+.source-citation summary {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: baseline;
+    gap: 5px;
+
+    max-width: 190px;
+    padding: 2px 7px;
+
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 999px;
+
+    background: rgba(255,255,255,.055);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+/* Favicon */
+.citation-favicon {
+    display: block;
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    object-fit: contain;
+    border-radius: 3px;
+}
+
+/* Restore the source title */
+.citation-title {
+    display: inline-block;
+    min-width: 0;
+    max-width: 115px;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    color: #cfe8fb;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* Citation number / additional source indicator */
+.citation-more {
+    display: inline-block;
+    flex-shrink: 0;
+    color: #7dd3fc;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* Hover effects */
+.source-citation summary:hover,
+.source-citation[open] summary {
+    background: rgba(56,189,248,.12);
+    border-color: rgba(56,189,248,.35);
+}
+
+/* Prevent citation popups from affecting text layout */
+.citation-list {
+    position: absolute;
+    left: 0;
+    top: calc(100% + 7px);
+    z-index: 50;
+}
+
+/* Slightly smaller citations on mobile */
+@media (max-width: 600px) {
+    .source-citation summary {
+        max-width: 165px;
+        gap: 4px;
+        padding: 2px 6px;
+    }
+
+    .citation-title {
+        max-width: 90px;
+    }
+}
   </style>
 </head>
 <!-- ================================================================
