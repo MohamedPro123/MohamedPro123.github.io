@@ -1014,6 +1014,416 @@ document.addEventListener("click", (event) => {
     });
 });
 
+/* =========================================
+   MATHEMATICAL EXPRESSION PROTECTION
+========================================= */
+
+// Marked would treat backslashes before punctuation as Markdown escapes, so math is swapped
+// for plain-text tokens while Markdown is parsed, then restored before KaTeX runs.
+function protectMathForMarkdown(text) {
+    const expressions = [];
+
+    const protectedText = text.replace(
+        /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\))/g,
+        (match) => {
+            const token = `MATHPROTECTEDTOKEN${expressions.length}END`;
+            expressions.push(match);
+            return token;
+        }
+    );
+
+    return { text: protectedText, expressions };
+}
+
+// Restores protected expressions inside the parsed HTML (text nodes only, so no markup is injected).
+function restoreMathInHTML(container, expressions) {
+    if (!expressions.length) return;
+
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+
+    while (walker.nextNode()) {
+        if (walker.currentNode.textContent.includes("MATHPROTECTEDTOKEN")) nodes.push(walker.currentNode);
+    }
+
+    for (const node of nodes) {
+        node.textContent = node.textContent.replace(
+            /MATHPROTECTEDTOKEN(\d+)END/g,
+            (match, index) => expressions[Number(index)] ?? match
+        );
+    }
+}
+
+/* =========================================
+   MATH DELIMITER CLEAN-UP
+========================================= */
+
+// Does the text between two $ signs look like a formula (and not a price or a sentence)?
+function looksLikeMath(content) {
+    if (!content || /^\s|\s$/.test(content)) return false;          // "$5 and $10": a space at the edge means currency
+    if (/^\d[\d.,]*$/.test(content)) return false;                  // "$5", "$2.7", "$1,000"
+    if (/^\d[\d.,]*\s*[A-Za-z]{2,}\b/.test(content)) return false;  // "$5 million", "$20k and"
+
+    const withoutCommands = content.replace(/\\[A-Za-z]+/g, "");
+    const proseWords = withoutCommands.match(/[A-Za-z]{4,}/g) || [];
+    if (proseWords.length >= 2) return false;                       // sentences are not formulas
+
+    return /[\\^_{}=<>+\-*/|()]/.test(content)                      // has a math symbol
+        || /^[A-Za-z]$/.test(content)                               // a single variable: $x$
+        || /^\d+[A-Za-z]$/.test(content);                           // $2x$
+}
+
+function convertOutsideCode(part) {
+    let out = "";
+    let i = 0;
+
+    while (i < part.length) {
+        const c = part[i];
+
+        if (c === "\\" && part[i + 1] === "$") {                    // an escaped \$ stays a plain dollar sign
+            out += "\\$";
+            i += 2;
+            continue;
+        }
+
+        if (c === "$") {
+            if (part[i + 1] === "$") {                              // $$ ... $$ display math: copy through untouched
+                const end = part.indexOf("$$", i + 2);
+                if (end !== -1) {
+                    out += part.slice(i, end + 2);
+                    i = end + 2;
+                    continue;
+                }
+            } else {
+                let j = i + 1;
+                while (j < part.length && part[j] !== "$" && part[j] !== "\n") j++;
+
+                if (part[j] === "$" && part[j + 1] !== "$") {
+                    const inner = part.slice(i + 1, j);
+                    if (looksLikeMath(inner)) {
+                        out += "\\(" + inner + "\\)";
+                        i = j + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+
+        out += c;                                                    // not math: keep the character, move on by ONE
+        i++;
+    }
+    return out;
+}
+
+// Converts formula-like $...$ to \(...\) everywhere except inside code.
+function convertDollarMath(text) {
+    return text
+        .split(/(```[\s\S]*?```|`[^`\n]*`)/g)
+        .map((part, index) => (index % 2 === 1 ? part : convertOutsideCode(part)))
+        .join("");
+}
+
+function normalizeMathDelimiters(text) {
+    if (typeof text !== "string") return text;
+
+    // 1. Multiline square-bracket math becomes display math.
+    text = text.replace(
+        /(^|\n)([ \t]*)\[(?!\\)[ \t]*\n([\s\S]*?)\n[ \t]*\]([ \t]*)(?=\n|$)/g,
+        (match, newline, leading, math) => `${newline}${leading}\\[\n${math.trim()}\n\\]`
+    );
+
+    // 2. Single-line square-bracket math becomes display math (but never a lone "[Source 1]" marker).
+    text = text.replace(
+        /(^|\n)([ \t]*)\[(?!\\)([^\[\]\n]+)\]([ \t]*)(?=\n|$)/g,
+        (match, newline, leading, math) => {
+            if (/^\s*Sources?\s+\d/i.test(math)) return match;
+            return `${newline}${leading}\\[${math.trim()}\\]`;
+        }
+    );
+
+    // 3. Formula-like $...$ becomes \(...\); prices stay prices.
+    return convertDollarMath(text);
+}
+
+/* =========================================
+   MARKDOWN RENDERING
+========================================= */
+
+function renderMarkdown(text, sources = []) {
+
+    // First, repair math formatting from Gemini.
+    text = normalizeMathDelimiters(text);
+
+    // Second, protect math before Markdown parsing.
+    const protectedMath = protectMathForMarkdown(text);
+
+    // Third, parse and sanitize Markdown.
+    const cleanHTML = DOMPurify.sanitize(marked.parse(protectedMath.text));
+
+    const container = document.createElement("div");
+    container.innerHTML = cleanHTML;
+
+    // Fourth, restore the original mathematical delimiters.
+    restoreMathInHTML(container, protectedMath.expressions);
+
+    container.querySelectorAll("a[href]").forEach(a => {
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+    });
+
+    // Fifth, render math with KaTeX. A single $ is deliberately NOT a delimiter any more.
+    if (window.renderMathInElement) {
+        renderMathInElement(container, {
+            delimiters: [
+                { left: "$$", right: "$$", display: true },
+                { left: "\\[", right: "\\]", display: true },
+                { left: "\\(", right: "\\)", display: false }
+            ],
+            throwOnError: false,
+            strict: "ignore",
+            ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"]
+        });
+    } else {
+        console.error("KaTeX auto-render is not available.");
+    }
+
+    // Finally, render source citations.
+    renderCitations(container, Array.isArray(sources) ? sources : []);
+
+    return container.innerHTML;
+}
+
+/* =========================================
+   CODE BLOCKS
+========================================= */
+function formatCodeBlocks(container) {
+
+    container.querySelectorAll("pre code").forEach(code => {
+
+        if (window.hljs) hljs.highlightElement(code);
+
+        const pre = code.parentElement;
+        if (pre.querySelector(".code-copy")) return;
+
+        const button = el("button", "code-copy", "Copy code");
+        button.type = "button";
+
+        button.addEventListener("click", async () => {
+            try {
+                await navigator.clipboard.writeText(code.innerText);
+                button.textContent = "Copied!";
+            } catch (error) {
+                button.textContent = "Copy failed";
+                console.error(error);
+            }
+            setTimeout(() => { button.textContent = "Copy code"; }, 1500);
+        });
+
+        pre.appendChild(button);
+    });
+}
+
+/* =========================================
+   "WEB SOURCES" CARD GRID (was defined but never called)
+========================================= */
+function addSources(container, sources) {
+
+    if (!Array.isArray(sources)) return;
+
+    const valid = [];
+    const seen = new Set();
+
+    for (const raw of sources) {
+        const source = cleanSource(raw);
+        if (source && !seen.has(source.url)) {
+            seen.add(source.url);
+            valid.push(source);
+        }
+    }
+
+    if (!valid.length) return;
+
+    const section = el("section", "sources-section");
+    const heading = el("div", "sources-heading");
+
+    heading.append(
+        el("span", "sources-icon", "⌕"),
+        el("span", "", "Web sources"),
+        el("span", "sources-count", `${valid.length} ${valid.length === 1 ? "source" : "sources"}`)
+    );
+
+    const grid = el("div", "sources-grid");
+
+    for (const source of valid) {
+
+        const link = el("a", "source-card");
+        link.href = source.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = source.title;
+
+        const faviconBox = el("div", "source-favicon");
+        const favicon = makeFavicon(source.domain);
+        favicon.addEventListener("error", () => { faviconBox.textContent = "🌐"; });
+        faviconBox.appendChild(favicon);
+
+        const info = el("div", "source-info");
+        info.append(el("span", "source-title", source.title), el("span", "source-domain", source.domain));
+
+        link.append(faviconBox, info, el("span", "source-external", "↗"));
+        grid.appendChild(link);
+    }
+
+    section.append(heading, grid);
+    container.appendChild(section);
+}
+
+  /* =========================================
+   IMAGE RESULTS GALLERY
+========================================= */
+
+// Validate image data received from the Worker.
+
+function cleanImage(image) {
+
+    if (!image || typeof image !== "object") return null;
+
+    let thumbnailURL;
+    let pageURL;
+
+    try {
+        thumbnailURL = new URL(image.thumbnailUrl);
+        pageURL = new URL(image.pageUrl);
+    } catch {
+        return null;
+    }
+
+    // Allow HTTPS images from Google Images result providers.
+    // Do not allow insecure HTTP URLs.
+    if (thumbnailURL.protocol !== "https:") {
+        return null;
+    }
+
+    if (pageURL.protocol !== "https:") {
+        return null;
+    }
+
+    let licenseURL = null;
+
+    if (typeof image.licenseUrl === "string") {
+        try {
+            const parsed = new URL(image.licenseUrl);
+
+            if (parsed.protocol === "https:") {
+                licenseURL = parsed.href;
+            }
+        } catch {
+            // License link is optional.
+        }
+    }
+
+    return {
+        title: typeof image.title === "string"
+            ? image.title.slice(0, 180)
+            : "Untitled image",
+
+        thumbnailUrl: thumbnailURL.href,
+        pageUrl: pageURL.href,
+
+        license: typeof image.license === "string"
+            ? image.license.slice(0, 100)
+            : "See source page",
+
+        licenseUrl: licenseURL,
+
+        artist: typeof image.artist === "string"
+            ? image.artist.slice(0, 250)
+            : "",
+
+      originalUrl: typeof image.originalUrl === "string" && image.originalUrl.startsWith("https://") ? image.originalUrl : "",
+    };
+}
+
+
+// Construct the image gallery using DOM methods.
+// Text is inserted with textContent rather than innerHTML.
+
+function addImageGallery(container, images) {
+
+    if (!Array.isArray(images)) return;
+
+    const validImages = [];
+    const seen = new Set();
+
+    for (const raw of images) {
+
+        const image = cleanImage(raw);
+
+        if (!image || seen.has(image.pageUrl)) continue;
+
+        seen.add(image.pageUrl);
+        validImages.push(image);
+    }
+
+    if (validImages.length === 0) {
+        console.warn("Image search returned no valid images.", images);
+        return;
+    }
+
+    const section = el("section", "image-gallery-section");
+
+    const heading = el("div", "image-gallery-heading");
+
+    heading.append(
+        el("span", "image-gallery-icon", "▧"),
+        el("span", "", "Images"),
+        el(
+            "span",
+            "image-gallery-count",
+            `${validImages.length} ${validImages.length === 1 ? "image" : "images"}`
+        )
+    );
+
+    const track = el("div", "image-gallery-track");
+
+    for (const image of validImages) {
+
+        const card = el("article", "image-gallery-card");
+
+        // Clicking an image opens its original Wikimedia Commons page.
+        const imageLink = el("a", "image-gallery-image-link");
+
+        imageLink.href = image.pageUrl;
+        imageLink.target = "_blank";
+        imageLink.rel = "noopener noreferrer";
+        imageLink.setAttribute("aria-label", "Open original image");
+        if (image.originalUrl) imageLink.dataset.full = image.originalUrl;
+
+        const img = el("img", "image-gallery-image");
+
+        img.src = image.thumbnailUrl;
+        img.alt = image.title || "Image search result";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+
+        img.addEventListener("error", () => {
+            card.style.display = "none";
+        });
+
+        imageLink.appendChild(img);
+        card.appendChild(imageLink);
+        track.appendChild(card);
+    }
+
+    if (!track.children.length) return;
+
+    section.append(heading, track);
+
+    // Display the image gallery before the generated answer.
+    container.insertBefore(section, container.firstChild);
+}
+
 /* =====================================================================
    WHERE THIS GOES (in your page's <script>):
    - Delete `let chatHistory = [];` near the top.
