@@ -1601,10 +1601,18 @@ function withReply(text, reply) {
 function toContents() {
     const recent = records.slice(-MAX_HISTORY_MESSAGES);
 
-    let lastFileIndex = -1;
-    recent.forEach((r, i) => {
-        if (r.role === "user" && r.attachments?.some(a => a.data)) lastFileIndex = i;
-    });
+    // Keep pixels for the newest messages, up to 8 files and ~12M characters in total.
+    const keep = new Set();
+    let files = 0, chars = 0;
+    for (let i = recent.length - 1; i >= 0; i--) {
+        const withData = (recent[i].attachments || []).filter(a => a.data);
+        if (recent[i].role !== "user" || !withData.length) continue;
+        const size = withData.reduce((s, a) => s + a.data.length, 0);
+        if (files + withData.length > 8 || chars + size > 12000000) break;
+        files += withData.length;
+        chars += size;
+        keep.add(i);
+    }
 
     return recent.map((r, i) => {
         const parts = [];
@@ -1612,10 +1620,12 @@ function toContents() {
         const attachments = r.attachments || [];
 
         if (attachments.length) {
-            if (i === lastFileIndex) {
-                for (const a of attachments) {
-                    if (a.data) parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
-                }
+            if (keep.has(i)) {
+                attachments.forEach((a, n) => {
+                    if (!a.data) return;
+                    parts.push({ text: `[Attachment ${n + 1}]` });
+                    parts.push({ inlineData: { mimeType: a.mime, data: a.data } });
+                });
             } else {
                 text += `\n[${attachments.length} file(s) were attached here but are no longer available.]`;
             }
@@ -1961,27 +1971,34 @@ const loadBitmap = (file) =>
     window.createImageBitmap ? createImageBitmap(file).catch(() => loadViaImg(file)) : loadViaImg(file);
 
 // Resize to max 1280px and re-encode as JPEG so uploads stay small and uniform.
+// Resize (up to 2048px, stepping down if the file is too big) and re-encode as JPEG.
 async function processImage(file) {
     const bitmap = await loadBitmap(file);
     const bw = bitmap.naturalWidth || bitmap.width;
     const bh = bitmap.naturalHeight || bitmap.height;
-    const scale = Math.min(1, 1280 / Math.max(bw, bh));
 
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(bw * scale));
-    canvas.height = Math.max(1, Math.round(bh * scale));
-
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff";                              // transparent PNGs become white, not black
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close?.();
-
+    let canvas;
     let data = "";
-    for (const quality of [0.85, 0.7, 0.55]) {
-        data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
-        if (data.length < 1800000) break;                // worker limit is 2,000,000 characters
+
+    for (const side of [2048, 1600, 1280]) {
+        const scale = Math.min(1, side / Math.max(bw, bh));
+
+        canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bw * scale));
+        canvas.height = Math.max(1, Math.round(bh * scale));
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#fff";                              // transparent PNGs become white, not black
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+        for (const quality of [0.85, 0.7, 0.55]) {
+            data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+            if (data.length < 1800000) break;                // worker limit is 2,000,000 characters
+        }
+        if (data.length < 1800000) break;
     }
+    bitmap.close?.();
 
     const ts = Math.min(1, 240 / Math.max(canvas.width, canvas.height));
     const thumb = document.createElement("canvas");
@@ -2459,8 +2476,9 @@ async function generate(restore = null) {
             const { done, value } = await reader.read();
             if (done) break;
 
-            buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
-
+            buffer += decoder.decode(value, { stream: true });
+            buffer = buffer.replace(/\r\n/g, "\n");
+          
             let index;
             while ((index = buffer.indexOf("\n\n")) !== -1) {
                 handleRaw(buffer.slice(0, index));
@@ -2520,12 +2538,15 @@ async function generate(restore = null) {
 
         fillBotBubble(bubble, rec, true);
 
+               const finish = doneEvent?.finishReason;
         const note =
             aborted ? "Stopped." :
             errorMessage ? errorMessage :
-            doneEvent?.mapsUnavailable ? "Google Maps lookups aren't available right now, so this answer doesn't use them." :
-            doneEvent?.finishReason === "MAX_TOKENS" ? "Response reached the length limit." : "";
-
+            !doneEvent ? "The connection dropped before the answer finished." :
+            doneEvent.mapsUnavailable ? "Google Maps lookups aren't available right now, so this answer doesn't use them." :
+            finish === "MAX_TOKENS" ? "Response reached the length limit." :
+            finish === "RECITATION" ? "Gemini stopped here because the answer was too close to existing published text." :
+            finish && finish !== "STOP" ? "The answer was cut short (" + finish + ")." : "";
         if (note) bubble.insertBefore(el("div", "msg-note", note), bubble.querySelector(".msg-actions"));
 
         records.push(rec);
