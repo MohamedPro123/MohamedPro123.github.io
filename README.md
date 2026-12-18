@@ -14,3 +14,4 @@ Welcome to my GitHub repository! This is the source code of my website, which is
 - (11/14/26) Alright, I've accomplished most of what I wanted to do. A school forum and AI API, it's my first website that's not a boring static page. People don't use it, but that is an issue that can resolve, and even if it doesn't, this was more a proof of concept if anything. 
 - (11/29/26) Tavily, SerpAPI, Wikimedia integration, as well as a full system instruction overhaul. The AI has become vastly more intelligent, alongside other new features in the AI Menu. Will continue improving it, but think I've hit a free ceiling. Rebranded the forum to more of a general NYC Schools one, and plan to spread my website soon.
 
+// me 12/18/26 disregard everything above i will change all of this
