@@ -673,8 +673,8 @@ footer { text-align: center; color: #a1a1aa; padding: 20px; font-size: .82rem; }
 <script>
 "use strict";
 // Replace this with your deployed Cloudflare Worker URL, without a trailing slash.
-const API_BASE = "youtube-api.mappinggerman04.workers.dev";
-const $ = id => document.getElementById(id);
+const API_BASE = "https://youtube-api.mappinggerman04.workers.dev";
+  const $ = id => document.getElementById(id);
 const state = { mode: "", query: "", order: "relevance", next: "", video: "", commentNext: "", browseVersion: 0, watchVersion: 0, commentsVersion: 0, busy: false, commentsBusy: false, count: 0 };
 const compact = new Intl.NumberFormat("en-US", {notation:"compact", maximumFractionDigits:1});
 const format = n => n == null || n === "" ? "" : compact.format(Number(n));
