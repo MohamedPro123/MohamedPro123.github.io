@@ -230,7 +230,7 @@ body::before {
   content: "";
   position: fixed; /* Use 'fixed' to cover the viewport, or 'absolute' for the whole page */
   inset: 0;        /* Shorthand for top: 0; right: 0; bottom: 0; left: 0; */
-  background: linear-gradient(rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.88));
+  background: linear-gradient(rgba(0, 0, 0, 0.58), rgba(0, 0, 0, 0.58));
   backdrop-filter: blur(1px);
   z-index: -1;     /* Places the overlay behind your page text/content */
   pointer-events: none;
