@@ -593,7 +593,7 @@ function addImageGallery(container, images) {
 const STORE_KEY = "gemini-chats-v2";
 const LEGACY_KEY = "gemini-chat-v1";
 const TURNSTILE_SITE_KEY = "";        // paste your Cloudflare Turnstile SITE key here (leave "" to turn the check off)
-const MAX_CHATS = 5;
+const MAX_CHATS = 15;
 const MAX_FILES = 4;                  // images + PDFs per message (the worker enforces the same limit)
 const MAX_PDFS = 2;
 const MAX_PDF_BYTES = 3.5 * 1024 * 1024;
@@ -649,6 +649,30 @@ function withReply(text, reply) {
     return `The user is replying specifically to this part of an earlier message:\n<target_quote>${clean(reply.quote)}</target_quote>\n\n` +
         (reply.context ? `The full earlier message, for context only:\n"""\n${clean(reply.context).slice(0, 3000)}\n"""\n\n` : "") +
         `User's message: ${text}`;
+}
+
+// Optional, local history retrieval. Use only explicitly written user text,
+// never old AI answers or the contents of attachments.
+function getCrossChatMemory(query) {
+    if (!settings.crossChatMemory || typeof query !== "string") return [];
+    const stop = new Set("what when where which how would could should about from this that have with your just please tell more want like help know remember previous chats earlier before there their".split(" "));
+    const words = text => new Set((String(text).toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(w => !stop.has(w)));
+    const q = words(query);
+    if (!q.size) return [];
+    const found = [];
+    for (const chat of store.chats) {
+        if (chat.id === store.activeId) continue;
+        let best = null;
+        for (const rec of chat.records || []) {
+            if (rec.role !== "user" || rec.attachments?.length || !rec.text) continue;
+            const text = String(rec.text).slice(0, 650);
+            const match = [...words(text)].filter(w => q.has(w)).length;
+            if (match < 2) continue;
+            if (!best || match > best.score) best = {score: match, title: String(chat.title).slice(0, 80), text};
+        }
+        if (best) found.push(best);
+    }
+    return found.sort((a,b) => b.score-a.score).slice(0, 3).map(({title,text}) => ({title,text}));
 }
 
 function toContents() {
@@ -756,7 +780,7 @@ function saveChat() {
         else store.chats.push(data);
 
         store.chats.sort((a, b) => b.updated - a.updated);
-        store.chats = store.chats.slice(0, MAX_CHATS);        // the oldest chat falls off
+        // Preserve every saved conversation; new chats are blocked when the limit is reached.
     } else {
         store.chats = store.chats.filter(c => c.id !== store.activeId);   // nothing left to save
     }
@@ -770,7 +794,20 @@ chatsBtn.id = "chats-btn";
 chatsBtn.type = "button";
 chatsBtn.setAttribute("aria-haspopup", "true");
 
-const chatsPanel = el("div", "chats-panel");
+const chatsPanel = el("aside", "chats-panel chat-history-sidebar");
+chatsPanel.id = "saved-chat-sidebar";
+chatsPanel.setAttribute("aria-label", "Saved conversations");
+chatsBtn.setAttribute("aria-controls", chatsPanel.id);
+const chatShell = document.querySelector(".chat-container");
+const historyMedia = window.matchMedia("(min-width: 850px)");
+function setHistoryOpen(open) {
+    chatsPanel.classList.toggle("show", open);
+    chatShell.classList.toggle("history-open", open);
+    chatsBtn.setAttribute("aria-expanded", String(open));
+}
+function closeMobileHistory() {
+    if (!historyMedia.matches) setHistoryOpen(false);
+}
 
 if (newChat.parentElement.classList.contains("header-actions")) {
     newChat.before(chatsBtn);
@@ -780,6 +817,8 @@ if (newChat.parentElement.classList.contains("header-actions")) {
     wrap.append(chatsBtn, newChat);
 }
 document.querySelector(".chat-container").appendChild(chatsPanel);
+setHistoryOpen(historyMedia.matches);
+historyMedia.addEventListener("change", e => setHistoryOpen(e.matches));
 
 function timeAgo(t) {
     const m = Math.floor((Date.now() - t) / 60000);
@@ -793,14 +832,29 @@ function timeAgo(t) {
 function renderChatPanel() {
     chatsBtn.textContent = `Chats (${store.chats.length}/${MAX_CHATS})`;
     chatsPanel.replaceChildren();
+    const heading = el("div", "history-heading");
+    heading.append(el("strong", "", "Your chats"));
+    const close = el("button", "history-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Hide chat history");
+    close.addEventListener("click", () => setHistoryOpen(false));
+    heading.append(close);
+    chatsPanel.append(heading);
+    const create = el("button", "history-new", "+ New chat");
+    create.type = "button";
+    create.addEventListener("click", () => { newChat.click(); closeMobileHistory(); });
+    chatsPanel.append(create);
+    const list = el("div", "history-list");
+    chatsPanel.append(list);
 
-    if (!store.chats.length) chatsPanel.appendChild(el("div", "chats-empty", "Your chats will appear here."));
+    if (!store.chats.length) list.appendChild(el("div", "chats-empty", "Your chats will appear here."));
 
     for (const chat of store.chats) {
         const row = el("div", "chat-row" + (chat.id === store.activeId ? " active" : ""));
 
         const open = el("button", "chat-open");
         open.type = "button";
+        if (chat.id === store.activeId) open.setAttribute("aria-current", "true");
         open.append(el("span", "chat-title", chat.title), el("span", "chat-time", timeAgo(chat.updated)));
         open.addEventListener("click", () => switchChat(chat.id));
 
@@ -811,18 +865,21 @@ function renderChatPanel() {
         del.addEventListener("click", (e) => { e.stopPropagation(); deleteChat(chat.id); });
 
         row.append(open, del);
-        chatsPanel.appendChild(row);
+        list.appendChild(row);
     }
 
     if (typeof updateExportVisibility === "function") updateExportVisibility();
-    chatsPanel.appendChild(el("div", "chats-hint", `Up to ${MAX_CHATS} chats are saved. Saving a sixth replaces the oldest.`));
+    chatsPanel.appendChild(el("div", "chats-hint", `${store.chats.length}/${MAX_CHATS} chats saved on this browser. Delete a chat to make room when full.`));
 }
 
-chatsBtn.addEventListener("click", () => chatsPanel.classList.toggle("show"));
-document.addEventListener("click", (e) => {
-    if (!chatsPanel.contains(e.target) && !chatsBtn.contains(e.target)) chatsPanel.classList.remove("show");
+chatsBtn.addEventListener("click", () => setHistoryOpen(!chatsPanel.classList.contains("show")));
+document.addEventListener("click", e => {
+    if (!historyMedia.matches && !chatsPanel.contains(e.target) && !chatsBtn.contains(e.target))
+        setHistoryOpen(false);
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") chatsPanel.classList.remove("show"); });
+document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !historyMedia.matches) setHistoryOpen(false);
+});
 
 function stopGeneration() {
     genToken++;                       // anything still running from the old chat is ignored
@@ -831,8 +888,9 @@ function stopGeneration() {
 }
 
 function switchChat(id) {
-    chatsPanel.classList.remove("show");
+    closeMobileHistory();
     if (id === store.activeId) return;
+    if (busy && !window.confirm("Stop the current response and switch chats?")) return;
 
     const chat = store.chats.find(c => c.id === id);
     if (!chat) return;
@@ -848,12 +906,24 @@ function switchChat(id) {
 }
 
 function deleteChat(id) {
+    const target = store.chats.find(c => c.id === id);
+    if (!target) return;
+    if (!window.confirm('Permanently delete "' + target.title + '"? This cannot be undone.')) return;
     store.chats = store.chats.filter(c => c.id !== id);
-    if (id === store.activeId) startNewChat();
-    else { writeStore(); renderChatPanel(); }
+    if (id === store.activeId) {
+        if (busy) stopGeneration();
+        if (store.chats.length) switchChat(store.chats[0].id);
+        else startNewChat();
+    } else { writeStore(); renderChatPanel(); }
 }
 
 function startNewChat() {
+    if (store.chats.length >= MAX_CHATS) {
+        window.alert("You have 15 saved chats. Delete one before starting another.");
+        setHistoryOpen(true);
+        return;
+    }
+    if (busy && !window.confirm("Stop the current response and start a new chat?")) return;
     stopGeneration();
     store.activeId = newId();
     records = [];
@@ -1501,6 +1571,7 @@ async function generate(restore = null) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     contents: toContents(),
+                    chatMemory: getCrossChatMemory(records.at(-1)?.text || ""),
                     mode: settings.study ? "study" : "default",
                     thinking: settings.thinkingPicker ? settings.thinking : "auto",
                     maps: settings.maps,
@@ -1652,6 +1723,11 @@ chatForm.addEventListener("submit", (event) => {
 
     const message = chatInput.value.trim();
     if (!message && !pendingFiles.length) return;
+    if (!store.chats.some(c => c.id === store.activeId) && store.chats.length >= MAX_CHATS) {
+        window.alert("You have 15 saved chats. Delete one before sending a message in a new chat.");
+        setHistoryOpen(true);
+        return;
+    }
 
     const attachments = pendingFiles;
     pendingFiles = [];
@@ -1743,7 +1819,7 @@ function friendlyError(code, message) {
 ========================================= */
 // Four are picked at random for every new chat and page load. Add or remove lines freely.
 const STARTER_POOL = [
-    "Explain how vaccines train the immune system",
+"Explain how vaccines train the immune system",
     "What happened in AI news this week?",
     "Help me outline an essay on climate policy",
     "Quiz me on the French Revolution",
@@ -1934,7 +2010,7 @@ a{color:#0b57d0;word-break:break-all}img{max-width:100%}
     frame.srcdoc = doc;
 }
 
-exportBtn.addEventListener("click", () => { chatsPanel.classList.remove("show"); exportMenu.classList.toggle("show"); });
+exportBtn.addEventListener("click", () => { closeMobileHistory(); exportMenu.classList.toggle("show"); });
 chatsBtn.addEventListener("click", () => exportMenu.classList.remove("show"));
 document.addEventListener("click", (e) => {
     if (!exportMenu.contains(e.target) && !exportBtn.contains(e.target)) exportMenu.classList.remove("show");
