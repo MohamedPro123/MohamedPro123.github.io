@@ -1486,7 +1486,7 @@ async function generate(restore = null) {
     function handleRaw(raw) {
         const line = raw.split("\n").filter(l => l.startsWith("data:")).map(l => l.slice(5).trim()).join("");
         if (!line) return;
-        try { handleEvent(JSON.parse(line)); } catch { /* ignore malformed event */ }
+        try { handleEvent(JSON.parse(line)); } catch { errorMessage = "The response stream contained an invalid event and may be incomplete."; }
     }
 
     try {
@@ -1538,6 +1538,7 @@ async function generate(restore = null) {
                 buffer = buffer.slice(index + 2);
             }
         }
+        buffer += decoder.decode();
         if (buffer.trim()) handleRaw(buffer);
 
         ended = true;
@@ -1591,26 +1592,36 @@ async function generate(restore = null) {
 
         fillBotBubble(bubble, rec, true);
 
-               const finish = doneEvent?.finishReason;
+        const finish = doneEvent?.finishReason;
+        const incomplete = aborted || !!errorMessage || !doneEvent || doneEvent.completed === false || finish !== "STOP";
         const note =
             aborted ? "Stopped." :
             errorMessage ? errorMessage :
-            !doneEvent ? "The connection dropped before the answer finished." :
-            doneEvent.mapsUnavailable ? "Google Maps lookups aren't available right now, so this answer doesn't use them." :
-            finish === "MAX_TOKENS" ? "Response reached the length limit." :
-            finish === "RECITATION" ? "Gemini stopped here because the answer was too close to existing published text." :
-            finish && finish !== "STOP" ? "The answer was cut short (" + finish + ")." : "";
+            !doneEvent || !finish || finish === "STREAM_INTERRUPTED" ? "The connection ended before Gemini confirmed the answer was complete." :
+            finish === "MAX_TOKENS" ? "The response reached its output token limit." :
+            finish === "RECITATION" ? "Gemini stopped because the answer was too close to existing published text." :
+            finish !== "STOP" ? "The answer was cut short (" + finish + ")." :
+            doneEvent.mapsUnavailable ? "Google Maps lookups aren't available right now, so this answer doesn't use them." : "";
         if (note) bubble.insertBefore(el("div", "msg-note", note), bubble.querySelector(".msg-actions"));
-
+        if (incomplete && !aborted && !["SAFETY","RECITATION","PROHIBITED_CONTENT","SPII","BLOCKLIST"].includes(finish)) {
+            const action = el("button","code-copy","Continue");
+            action.type="button";
+            action.style.position="static";
+            action.addEventListener("click", () => {
+                if (busy || records.at(-1) !== rec) return;
+                chatInput.value = "Continue your previous response from where it ended. Do not repeat the part you already wrote.";
+                chatForm.requestSubmit();
+            });
+            bubble.querySelector(".msg-actions")?.append(action);
+        }
         records.push(rec);
         saveChat();
-        if (settings.followups) loadFollowups(bubble, token);
-
-        statusEl.textContent =
+        if (settings.followups && !incomplete) loadFollowups(bubble, token);
+        statusEl.textContent = incomplete ? "● Answer incomplete" :
             doneEvent?.groundingUsed && doneEvent?.imageSearchSucceeded ? "● Answered using web search and images" :
             doneEvent?.groundingUsed ? "● Answered using web search" :
             doneEvent?.imageSearchSucceeded ? "● Answered with images" : "● Ready to chat";
-        statusEl.className = "status";
+        statusEl.className = incomplete ? "status error-status" : "status";
     }
 
     abortController = null;
