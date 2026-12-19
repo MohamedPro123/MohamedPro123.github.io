@@ -4,8 +4,7 @@
    1. SUPABASE CONFIGURATION
 ========================================= */
 
-const SUPABASE_URL = "https://ezgvqpasqentcyohhdcs.supabase.co";
-const SUPABASE_KEY = "sb_publishable_hmbwFdChJYxB7Ra48hmn8g_ga04W7Zx";
+
 
 if (!window.supabase || !window.supabase.createClient) {
     document.getElementById("status").textContent =
@@ -14,10 +13,7 @@ if (!window.supabase || !window.supabase.createClient) {
     throw new Error("Supabase library unavailable.");
 }
 
-const db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-);
+const db = window.ForumAccount.client();
 
 let currentUser = null;
 let currentProfile = null;
@@ -207,36 +203,8 @@ async function loadCurrentProfile() {
 }
 
 async function saveUsername(username) {
-    username = username.trim();
-
-    if (username.length < 3 || username.length > 20) {
-        throw new Error("Username must be between 3 and 20 characters.");
-    }
-
-    if (!/^[a-zA-Z0-9_ -]+$/.test(username)) {
-        throw new Error(
-            "Use only letters, numbers, spaces, hyphens, and underscores."
-        );
-    }
-
-    const { data, error } = await db
-        .from("profiles")
-        .upsert({
-            user_id: currentUser.id,
-            username: username
-        }, {
-            onConflict: "user_id"
-        })
-        .select()
-        .single();
-
-    if (error) {
-        if (error.code === "23505") {
-            throw new Error("That username is already taken.");
-        }
-        throw error;
-    }
-
+    const data = await window.ForumAccount.saveUsername(currentUser.id, username);
+    username = data.username;
     currentProfile = data;
     localStorage.setItem("forumUsername", username);
     profileNames[currentUser.id] = username;
@@ -1119,225 +1087,9 @@ async function deleteReply(replyId, postId) {
 
 
 /* =========================================
-   10. SETTINGS
-========================================= */
-
-document.getElementById("settingsButton")
-    .addEventListener("click", openSettings);
-
-function openSettings() {
-    openPopup(
-        "Settings",
-        "Forum settings",
-        "Manage your profile and send feedback."
-    );
-
-    const account = document.createElement("div");
-    account.className = "settings-section";
-
-    account.innerHTML = `
-        <h4>ACCOUNT</h4>
-        <div class="settings-row">
-            <span>Current username</span>
-            <strong id="settingsUsername"></strong>
-        </div>
-    `;
-
-    account.querySelector("#settingsUsername").textContent =
-        currentProfile.username;
-
-    const changeName = document.createElement("button");
-    changeName.className = "secondary-button";
-    changeName.textContent = "Change username";
-    changeName.addEventListener("click", openUsernameEditor);
-
-    account.appendChild(changeName);
-
-    const community = document.createElement("div");
-    community.className = "settings-section";
-
-    const heading = document.createElement("h4");
-    heading.textContent = "COMMUNITY";
-
-    const feedbackButton = document.createElement("button");
-    feedbackButton.className = "secondary-button";
-    feedbackButton.textContent = "Send feedback";
-    feedbackButton.addEventListener("click", openFeedbackForm);
-
-    const about = document.createElement("p");
-    about.style.marginTop = "12px";
-    about.textContent =
-        "HSHCS Forum · Share ideas and take part in discussions.";
-
-    community.append(heading,feedbackButton,about);
-
-    popupContent.append(account,community);
-
-    popupFooter.appendChild(
-        makePopupButton("Close", closePopup, true)
-    );
-}
-
-function makePopupButton(text, action, primary = false) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = primary ? "popup-confirm" : "popup-cancel";
-    button.textContent = text;
-    button.addEventListener("click", action);
-    return button;
-}
-
-function openUsernameEditor() {
-    openPopup(
-        "Change username",
-        "Update your username",
-        "Your new username will appear on your posts and replies."
-    );
-
-    const field = document.createElement("div");
-    field.className = "dialog-field";
-
-    const label = document.createElement("label");
-    label.textContent = "New username";
-
-    const input = document.createElement("input");
-    input.className = "dialog-input";
-    input.maxLength = 20;
-    input.value = currentProfile.username;
-
-    const hint = document.createElement("span");
-    hint.className = "field-hint";
-    hint.textContent = "3–20 characters.";
-
-    field.append(label,input,hint);
-    popupContent.appendChild(field);
-
-    popupFooter.appendChild(
-        makePopupButton("Cancel", openSettings)
-    );
-
-    const save = makePopupButton("Save", async () => {
-        save.disabled = true;
-
-        try {
-            await saveUsername(input.value);
-            await loadProfileNames();
-
-            document.getElementById("status").textContent =
-                "Connected as " + currentProfile.username;
-
-            closePopup();
-            await loadPosts();
-
-            showMessage("Username updated", "Your new username has been saved.");
-
-        } catch (error) {
-            hint.textContent = error.message;
-            hint.style.color = "#f87171";
-            save.disabled = false;
-        }
-    }, true);
-
-    popupFooter.appendChild(save);
-}
-
-
-/* =========================================
-   11. FEEDBACK
-========================================= */
-
-function openFeedbackForm() {
-    openPopup(
-        "Send feedback",
-        "Help improve the forum",
-        "Report a problem or suggest an improvement."
-    );
-
-    const form = document.createElement("form");
-
-    form.innerHTML = `
-        <div class="dialog-field">
-            <label for="feedbackCategory">Category</label>
-            <select id="feedbackCategory" class="dialog-select">
-                <option value="Suggestion">Suggestion</option>
-                <option value="Bug report">Bug report</option>
-                <option value="Other">Other</option>
-            </select>
-        </div>
-
-        <div class="dialog-field">
-            <label for="feedbackMessage">Message</label>
-            <textarea id="feedbackMessage"
-                class="dialog-textarea"
-                maxlength="3000"
-                required
-                placeholder="Describe your feedback..."></textarea>
-        </div>
-
-        <div class="dialog-field">
-            <label for="feedbackEmail">Email (optional)</label>
-            <input id="feedbackEmail"
-                class="dialog-input"
-                type="email"
-                maxlength="254"
-                placeholder="Your email address">
-        </div>
-    `;
-
-    popupContent.appendChild(form);
-
-    popupFooter.appendChild(
-        makePopupButton("Cancel", openSettings)
-    );
-
-    const submit = makePopupButton("Submit feedback", async () => {
-        const category = form.querySelector("#feedbackCategory").value;
-        const message = form.querySelector("#feedbackMessage").value.trim();
-        const email = form.querySelector("#feedbackEmail").value.trim();
-
-        if (message.length < 5) {
-            showMessage("More detail needed", "Please enter at least 5 characters.");
-            return;
-        }
-
-        submit.disabled = true;
-
-        try {
-            const { error } = await db
-                .from("forum_feedback")
-                .insert({
-                    user_id: currentUser.id,
-                    username: currentProfile.username,
-                    category,
-                    message,
-                    email: email || null
-                });
-
-            if (error) throw error;
-
-            closePopup();
-
-            showMessage(
-                "Feedback submitted",
-                "Thank you. Your feedback has been sent."
-            );
-
-        } catch (error) {
-            showMessage("Could not submit feedback", error.message);
-            submit.disabled = false;
-        }
-    }, true);
-
-    popupFooter.appendChild(submit);
-}
-
-
-/* =========================================
-   12. CUSTOM CURSOR
-========================================= */
-
-/* =========================================
    13. START
 ========================================= */
 
+const initialSort = window.SiteUI.getPreference("site-forum-sort","newest");
+if (["newest","oldest","top"].includes(initialSort)) document.getElementById("sortSelect").value=initialSort;
 initialize();

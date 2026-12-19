@@ -161,3 +161,8 @@ $("back").onclick=showBrowse;
 $("commentOrder").onchange=()=>loadComments(false);
 $("moreComments").onclick=()=>loadComments(true);
 $("copyLink").onclick=async()=>{try{await navigator.clipboard.writeText($("external").href);status("watchStatus","Link copied.");}catch{status("watchStatus","Could not copy automatically. Open the YouTube link above.",true);}};
+
+const preferredSearchOrder=window.SiteUI.getPreference("site-youtube-order","relevance");
+const preferredCommentOrder=window.SiteUI.getPreference("site-youtube-comments","relevance");
+if(["relevance","date","viewCount"].includes(preferredSearchOrder))$("order").value=preferredSearchOrder;
+if(["relevance","time"].includes(preferredCommentOrder))$("commentOrder").value=preferredCommentOrder;

@@ -1702,8 +1702,6 @@ try {
 settings.cursor = window.SiteUI.getCursor(settings.cursor);
 window.addEventListener("site-cursor-change", event => {
     settings.cursor = event.detail;
-    const input = document.getElementById("cursor-toggle");
-    if (input) input.checked = settings.cursor;
     saveSettings();
 });
 
@@ -2414,89 +2412,23 @@ function applySettings() {
     if (!settings.followups) clearFollowups();
 }
 
-const SETTING_INPUTS = {
-    "cursor-toggle": "cursor",
-    "set-voice": "voice",
-    "set-export": "export",
-    "set-followups": "followups",
-    "set-study": "study",
-    "set-maps": "maps",
-    "set-location": "location",
-    "set-thinking": "thinkingPicker"
-};
-
-for (const [id, key] of Object.entries(SETTING_INPUTS)) {
-    const input = document.getElementById(id);
-    if (!input) continue;
-
-    if (key === "voice" && !SpeechRec) {
-        input.disabled = true;
-        settings.voice = false;
-        const note = document.getElementById("voice-note");
-        if (note) note.textContent = "Your browser doesn't support voice input. Try Chrome, Edge, or Safari.";
-    }
-
-    input.checked = !!settings[key];
-    input.addEventListener("change", () => {
-        settings[key] = input.checked;
-        saveSettings();
-        applySettings();
-
-        if (key === "location" && input.checked) {              // ask for permission right away
-            readLocation(10000).then((found) => {
-                if (found) return;
-                input.checked = settings.location = false;
-                saveSettings();
-                flashStatus("Couldn't get your location. Allow location access in your browser to use this.");
-            });
-        }
-    });
-}
-
-const popup = document.getElementById("notificationPopup");
-const closeButton = document.getElementById("popupClose");
-const confirmButton = document.getElementById("popupConfirm");
-const noticeLink = document.getElementById("notice-link");
-let previousFocus = null;
-
-function openNotice() {
-    previousFocus = document.activeElement;
-    popup.hidden = false;
-    document.body.style.overflow = "hidden";
-    requestAnimationFrame(() => { popup.classList.add("active"); closeButton.focus(); });
-}
-
-function closeNotice() {
-    popup.classList.remove("active");
-    setTimeout(() => {
-        popup.hidden = true;
-        document.body.style.overflow = "";
-        previousFocus?.focus?.();
-    }, 250);
-}
-
-noticeLink.addEventListener("click", openNotice);
-noticeLink.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openNotice(); }
-});
-closeButton.addEventListener("click", closeNotice);
-confirmButton.addEventListener("click", closeNotice);
-popup.addEventListener("click", (e) => { if (e.target === popup) closeNotice(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !popup.hidden) closeNotice(); });
-
-/* =========================================
-   CUSTOM CURSOR
-   While ON, the real cursor is hidden everywhere in the page and the browser scrollbars are
-   hidden too (the browser always draws its own arrow over scrollbars). Wheel, touchpad and
-   keyboard scrolling keep working. The custom cursor only shows while the pointer is inside
-   the window.
-========================================= */
 function applyCursor() {
     window.SiteUI.setCursor(settings.cursor);
 }
 
 applySettings();
-
+function refreshAISettings(){
+    try {
+        const latest=JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}");
+        Object.assign(settings,latest);
+        settings.cursor=window.SiteUI.getCursor(settings.cursor);
+        renderThink();applySettings();
+    } catch {}
+}
+window.addEventListener("storage",event=>{
+    if(event.key===SETTINGS_KEY||event.key==="site-cursor")refreshAISettings();
+});
+window.addEventListener("pageshow",event=>{if(event.persisted)refreshAISettings();});
 
 /* =========================================
    HUMAN CHECK (Cloudflare Turnstile), optional
@@ -2667,7 +2599,7 @@ function lbHide() {
     setTimeout(() => {
         lightbox.hidden = true;
         lbImage.removeAttribute("src");
-        if (popup.hidden) document.body.style.overflow = "";
+        document.body.style.overflow = "";
         lbReturnFocus?.focus?.();
     }, 220);
 }
@@ -2712,7 +2644,7 @@ document.addEventListener("keydown", (e) => {
 /* =========================================
    FULL SCREEN CHAT
    Expands the chat to fill the window (and asks the browser for real full screen too, where
-   that is supported). Esc leaves it. The image viewer and Notice popup still work inside it.
+   that is supported). Esc leaves it. The image viewer still works inside it.
 ========================================= */
 const ICON_EXPAND = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>`;
 const ICON_COMPRESS = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3a2 2 0 0 0 2-2V3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M21 16h-3a2 2 0 0 0-2 2v3"/></svg>`;
@@ -2748,7 +2680,7 @@ document.addEventListener("fullscreenchange", () => {
 // When the browser has no real full screen (for example iPhone Safari), Esc still leaves the expanded layout.
 document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && document.body.classList.contains("chat-fullscreen") &&
-        !document.fullscreenElement && popup.hidden && lightbox.hidden) setChatFullscreen(false);
+        !document.fullscreenElement && lightbox.hidden) setChatFullscreen(false);
 });
 
 setChatFullscreen(false);

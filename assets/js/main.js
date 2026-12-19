@@ -4,7 +4,7 @@
   const body = document.body;
   const page = body.dataset.page;
   const navItems = [
-    ["index","About"],["ai","AI"],["forum","Forums"],["games","Games"],["youtube","YouTube"]
+    ["index","About"],["ai","AI"],["forum","Forums"],["games","Games"],["youtube","YouTube"],["settings","Settings"]
   ];
   const header = document.getElementById("site-header");
   const socials = `<div class="social-icons">
@@ -31,7 +31,7 @@
   </div>`;
   header.innerHTML = `<a class="site-brand" href="index.html">Mohamed’s Website</a>
     <nav class="site-nav" aria-label="Main navigation">${navItems.map(([slug,label]) => `<a href="${slug}.html"${slug===page?' aria-current="page"':''}>${label}</a>`).join("")}<a href="https://www.instagram.com/mohamedhshcs/" target="_blank" rel="noopener noreferrer">Contact</a></nav>
-    <div class="site-actions">${socials}<button class="site-effect" id="site-effects" type="button" aria-pressed="false" title="Toggle low-effects mode">Effects: Full</button>${page==="forum"?'<button class="header-button" id="settingsButton" type="button" aria-label="Forum settings" title="Forum settings">⚙</button>':""}</div>
+    <div class="site-actions">${socials}</div>
     <div class="site-glow" aria-hidden="true"></div>`;
   function read(key) { try {return localStorage.getItem(key);} catch {return null;} }
   function save(key,value) { try {localStorage.setItem(key,value);} catch {} }
@@ -44,7 +44,6 @@
   }
   let cursorOn = cursorPref!=="off";
   let low = read("site-effects")==="low" || (read("site-effects")===null && reduced.matches);
-  const effectButton = document.getElementById("site-effects");
   const dot = document.createElement("div"), ring = document.createElement("div");
   dot.className="site-cursor-dot"; ring.className="site-cursor-ring";
   dot.setAttribute("aria-hidden","true"); ring.setAttribute("aria-hidden","true");
@@ -69,8 +68,7 @@
   }
   function updateEffects(){
     body.classList.toggle("low-effects",low);
-    effectButton.textContent=low?"Effects: Low":"Effects: Full";
-    effectButton.setAttribute("aria-pressed",String(low));
+    document.documentElement.classList.toggle("low-effects",low);
     if(!enabled())hide();
   }
   function setCursor(value){
@@ -79,8 +77,29 @@
     if(!enabled())hide();
     if(changed)window.dispatchEvent(new CustomEvent("site-cursor-change",{detail:next}));
   }
-  window.SiteUI={setCursor,getCursor(fallback=true){return cursorPref===null?fallback:cursorOn;}};
-  effectButton.addEventListener("click",()=>{low=!low;save("site-effects",low?"low":"full");updateEffects();});
+  function setEffects(value) {
+    low=value==="low";save("site-effects",low?"low":"full");updateEffects();
+  }
+  function getPreference(key,fallback) {const value=read(key);return value===null?fallback:value;}
+  function setPreference(key,value) {save(key,String(value));}
+  window.SiteUI={setCursor,getCursor(fallback=true){return cursorPref===null?fallback:cursorOn;},setEffects,getEffects:()=>low?"low":"full",getPreference,setPreference};
+  function updatePageAppearance() {
+    if(page==="index")body.classList.toggle("hide-quotes",getPreference("site-quotes","on")==="off");
+    if(page==="games")body.classList.toggle("compact-games",getPreference("site-game-layout","cases")==="compact");
+  }
+  updatePageAppearance();
+  function refreshPrefs(){
+    const savedEffects=read("site-effects"),savedCursor=read("site-cursor");
+    low=savedEffects==="low"||(savedEffects===null&&reduced.matches);
+    if(savedCursor!==null){cursorPref=savedCursor;cursorOn=savedCursor!=="off";}
+    updateEffects();updatePageAppearance();
+  }
+  window.addEventListener("pageshow",e=>{if(e.persisted)refreshPrefs();});
+  window.addEventListener("storage",e=>{if(["site-effects","site-cursor","site-quotes","site-game-layout"].includes(e.key))refreshPrefs();});
+  // Cross-document View Transitions are optional; old browsers use the normal navigation.
+  const skipMotion=e=>{if(low||reduced.matches)e.viewTransition?.skipTransition?.();};
+  window.addEventListener("pageswap",skipMotion);
+  window.addEventListener("pagereveal",skipMotion);
   document.addEventListener("pointermove",e=>{
     if(e.pointerType==="touch"||!enabled()){hide();return;}
     const target=e.target instanceof Element?e.target:null;
