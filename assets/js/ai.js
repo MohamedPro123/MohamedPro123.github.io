@@ -1762,7 +1762,7 @@ const STARTER_POOL = [
     "What's new in space exploration this month?",
     "Compare renewable and fossil fuel energy",
     "Explain how the stock market works",
-    "How should I prepare for a job interview?"
+    "How should I prepare for a job interview?",
    "What period is it at HSHCS right now?",
     "How long until the next period ends?",
     "What AP classes does HSHCS offer?",
