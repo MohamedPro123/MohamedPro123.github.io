@@ -31,3 +31,7 @@
 .settings-message{min-height:1.5em;margin:6px 0 0;color:#92e7b0;font-size:.85rem;}
 .settings-message.error{color:#ffb4bd;}
 @media(max-width:700px){.settings-shell{grid-template-columns:1fr;}.settings-sidebar{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #ffffff20;padding:10px;}.settings-sidebar a{white-space:nowrap;padding:9px 12px;}.settings-content{padding:20px 16px;}.setting-row{gap:10px;}.setting-row select{max-width:45%;}.settings-inline{align-items:stretch;}}
+
+html {
+  scrollbar-gutter: stable;
+}
