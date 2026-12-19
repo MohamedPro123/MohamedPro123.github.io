@@ -36,6 +36,7 @@
     ["maps","Maps & places","Show real places and directions for relevant searches."],
     ["location","Use my location for near-me questions","Ask for browser permission. Location is used only for relevant place questions."],
     ["followups","Follow-up suggestions","Suggest questions below each answer."],
+    ["crossChatMemory","Reference previous chats","Optional: send a few relevant excerpts of your earlier messages to Gemini. Off by default. Stored on this browser; deleting a chat removes it from future retrieval."],
     ["export","Export chats","Show export options for Markdown or PDF."],
     ["voice","Voice input","Use browser speech recognition; audio may be sent to your browser provider."]
   ];
