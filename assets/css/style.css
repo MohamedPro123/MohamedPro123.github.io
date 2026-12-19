@@ -221,8 +221,18 @@ body.low-effects .site-nav a[aria-current="page"] {box-shadow:none;}
 }
 
 body:not(.low-effects) .home-hero blockquote {backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+body {
+  position: relative; /* Keeps the overlay anchored to the body */
+  min-height: 100vh;
+}
 
-        body::before {
-                linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,.78)),
-            filter: blur(3px);
-        }
+body::before {
+  content: "";
+  position: fixed; /* Use 'fixed' to cover the viewport, or 'absolute' for the whole page */
+  inset: 0;        /* Shorthand for top: 0; right: 0; bottom: 0; left: 0; */
+  background: linear-gradient(rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.88));
+  backdrop-filter: blur(1px);
+  z-index: -1;     /* Places the overlay behind your page text/content */
+  pointer-events: none;
+}
+
