@@ -134,7 +134,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const originalFavicon = favicon.href || "";
     const awayTitle = "Google Classroom";
-    const awayFavicon = "https://gstatic.com";
+    const awayFavicon = "https://imglink.cc/cdn/A1ldO2SbuE.webp";
 
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
