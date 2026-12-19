@@ -1,3 +1,10 @@
+// redirect .html to cleaner 
+  if (location.pathname.endsWith(".html")) {
+    const cleanPath = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+    history.replaceState(null, "", cleanPath + location.search + location.hash);
+  }
+
+
 /* Shared navigation, effects preferences and lightweight cursor. */
 (() => {
   "use strict";
@@ -29,10 +36,16 @@
       </svg>
     </a>
   </div>`;
-  header.innerHTML = `<a class="site-brand" href="index.html">Mohamed’s Website</a>
-    <nav class="site-nav" aria-label="Main navigation">${navItems.map(([slug,label]) => `<a href="${slug}.html"${slug===page?' aria-current="page"':''}>${label}</a>`).join("")}<a href="https://www.instagram.com/mohamedhshcs/" target="_blank" rel="noopener noreferrer">Contact</a></nav>
+  header.innerHTML = `<a class="site-brand" href="/">Mohamed’s Website</a>
+    <nav class="site-nav" aria-label="Main navigation">${navItems
+      .map(([slug, label]) => {
+        const href = slug === "index" ? "/" : `/${slug}`;
+        return `<a href="${href}"${slug === page ? ' aria-current="page"' : ""}>${label}</a>`;
+      })
+      .join("")}<a href="https://www.instagram.com/mohamedhshcs/" target="_blank" rel="noopener noreferrer">Contact</a></nav>
     <div class="site-actions">${socials}</div>
     <div class="site-glow" aria-hidden="true"></div>`;
+
   function read(key) { try {return localStorage.getItem(key);} catch {return null;} }
   function save(key,value) { try {localStorage.setItem(key,value);} catch {} }
   const fine = matchMedia("(hover:hover) and (pointer:fine)");
