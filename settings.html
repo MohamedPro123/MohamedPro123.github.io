@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings · Mohamed’s Website</title>
+<link rel="icon" href="https://imglink.cc/cdn/FAZgNUSOPk.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css?v=2.1">
+<link rel="stylesheet" href="assets/css/settings.css?v=2.1">
+<script defer src="assets/js/main.js?v=2.1"></script>
+<script defer src="assets/js/forum-account.js?v=2.1"></script>
+<script defer src="assets/js/settings.js?v=2.1"></script>
+</head>
+<body data-page="settings">
+<header id="site-header" class="site-header"><a class="site-brand" href="index.html">Mohamed’s Website</a></header>
+<main class="site-main settings-main">
+  <div class="page-heading"><h2>Settings</h2><p>Manage the appearance and preferences of your website experience.</p></div>
+  <div class="settings-shell">
+    <nav class="settings-sidebar" aria-label="Settings sections">
+      <a href="#general" data-section="general" aria-current="true">General</a>
+      <a href="#index" data-section="index">About / Home</a>
+      <a href="#ai" data-section="ai">AI assistant</a>
+      <a href="#forum" data-section="forum">Forums</a>
+      <a href="#games" data-section="games">Games</a>
+      <a href="#youtube" data-section="youtube">YouTube</a>
+    </nav>
+    <div class="settings-content">
+      <section id="section-general" class="settings-panel">
+        <h2>General</h2>
+        <p class="settings-description">Changes apply to every page and are saved on this device.</p>
+        <div class="setting-row"><label for="setting-effects"><strong>Visual effects</strong><small>Full restores the neon glow, glass surfaces, and animations. Low reduces rendering costs.</small></label>
+          <select id="setting-effects"><option value="full">Full</option><option value="low">Low</option></select></div>
+        <label class="setting-row"><span><strong>Custom cursor</strong><small>Glowing cyan dot and trailing ring on mouse devices. Automatically disabled in low-effects mode.</small></span><input class="setting-toggle" type="checkbox" id="setting-cursor"></label>
+      </section>
+      <section id="section-index" class="settings-panel" hidden>
+        <h2>About / Home</h2><p class="settings-description">Customize the homepage.</p>
+        <label class="setting-row"><span><strong>Show greatest quotes</strong><small>Display the original glowing quote blocks on the homepage.</small></span><input type="checkbox" class="setting-toggle" id="setting-quotes"></label>
+      </section>
+      <section id="section-ai" class="settings-panel" hidden>
+        <h2>AI assistant</h2><p class="settings-description">Customize Gemini's features. Preferences apply the next time you open the AI page.</p>
+        <div id="ai-options"></div>
+        <div class="setting-row"><label for="ai-thinking-level"><strong>Default thinking level</strong><small>Used when the thinking level menu is enabled.</small></label><select id="ai-thinking-level"><option value="auto">Auto</option><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="deep">Deep</option><option value="max">Max</option></select></div>
+        <details class="settings-notice"><summary>About the assistant and privacy</summary>
+<h3>What it is</h3>
+      <p>A free AI assistant I built on Google's Gemini. It can search the web, read images, PDFs, MP3s and MP4s, explain things step by step, and help with writing and code.</p>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li><strong>It can be wrong.</strong> Double-check anything important, especially numbers, dates, and quotes.</li>
+        <li><strong>Your messages leave this site.</strong> They go to Google's Gemini service, and to search and map services when the web or places are used (a place search includes the area you asked about or your approximate location). Google may use what you send to improve its models, so please keep personal information out of your chats.</li>
+        <li><strong>It runs on a free daily limit.</strong> If you ever see a limit message, it resets each day, so come back tomorrow.</li>
+        <li><strong>Chats stay in your browser.</strong> The last five are saved on this device. Clearing your browser data removes them.</li>
+      </ul>        </details>
+        <a class="settings-link" href="ai.html">Return to AI assistant</a>
+      </section>
+      <section id="section-forum" class="settings-panel" hidden>
+        <h2>Forums</h2><p class="settings-description">Manage your account and community preferences.</p>
+        <div class="setting-row"><label for="forum-sort"><strong>Default post order</strong><small>Choose the default ordering when opening the forum.</small></label><select id="forum-sort"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="top">Top</option></select></div>
+        <h3>Account</h3><p id="forum-account-status" role="status">Loading your profile…</p>
+        <div id="forum-account-actions" hidden>
+          <form id="forum-name-form"><label for="forum-name">Username</label><div class="settings-inline"><input id="forum-name" required minlength="3" maxlength="20"><button type="submit" class="settings-button">Save username</button></div><p class="settings-message" id="forum-name-status" role="status"></p></form>
+          <h3>Feedback</h3>
+          <form id="forum-feedback-form">
+            <label for="feedback-category">Category</label><select id="feedback-category"><option>Suggestion</option><option>Bug report</option><option>Other</option></select>
+            <label for="feedback-message">Message</label><textarea id="feedback-message" required minlength="5" maxlength="3000" rows="4" placeholder="Describe your feedback"></textarea>
+            <label for="feedback-email">Email (optional)</label><input id="feedback-email" type="email" maxlength="254">
+            <button class="settings-button" type="submit">Send feedback</button><p class="settings-message" id="forum-feedback-status" role="status"></p>
+          </form>
+        </div>
+        <a href="forum.html" class="settings-link">Open forums to set up or use your account</a>
+      </section>
+      <section id="section-games" class="settings-panel" hidden>
+        <h2>Games</h2><p class="settings-description">Customize the game collection.</p>
+        <div class="setting-row"><label for="games-layout"><strong>Cover size</strong><small>Original game cases use full-size portrait covers; compact makes the cases smaller.</small></label><select id="games-layout"><option value="cases">Original cases</option><option value="compact">Compact cases</option></select></div>
+      </section>
+      <section id="section-youtube" class="settings-panel" hidden>
+        <h2>YouTube</h2><p class="settings-description">Set your default browsing preferences.</p>
+        <div class="setting-row"><label for="youtube-order"><strong>Search order</strong><small>Default sorting for video searches.</small></label><select id="youtube-order"><option value="relevance">Relevance</option><option value="date">Newest</option><option value="viewCount">Most viewed</option></select></div>
+        <div class="setting-row"><label for="youtube-comments"><strong>Comment order</strong><small>Choose top or newest comments when opening a video.</small></label><select id="youtube-comments"><option value="relevance">Top comments</option><option value="time">Newest comments</option></select></div>
+      </section>
+      <p id="settings-status" class="settings-message" role="status"></p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

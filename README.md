@@ -1,38 +1,30 @@
-# Mohamed's Website
+# Mohamed's Website 2.1
 
-Five-page static GitHub Pages site: portfolio/about, Gemini-based AI assistant, NYC Schools Forum, games collection and YouTube browser.
+Six-page static GitHub Pages site: homepage, Gemini AI assistant, NYC Schools Forum, games collection, YouTube browser and central Settings.
 
-## Deploy the update
+## Deployment
 
-1. Back up or commit the existing repository before replacing files.
-2. Extract this archive and upload the **contents** (not the enclosing folder) to the root of the existing GitHub Pages repository.
-3. Replace the five existing HTML files and add the complete `assets/` directory. Preserve any other files not included in your original backup.
-4. Commit, let GitHub Pages deploy, then reload the site. A hard reload can clear stale CSS/JS from the old deployment.
-5. Test each page, particularly the AI assistant, forum settings and posting, and YouTube search/player/comments on the published GitHub Pages origin.
-
-No build system or new API secret is required. This is still a static site.
+1. Commit or back up the current repository.
+2. Extract this ZIP and upload the **contents**, not the enclosing folder, to the repository root. Replace the five old HTML files, add `settings.html`, and replace the complete `assets/` directory. Existing unrelated files can stay.
+3. Commit and wait for GitHub Pages deployment to complete. The asset URLs use `?v=2.1` to avoid stale cached CSS/JS. Hard refresh if needed.
+4. Verify the following: all six header links, settings panels, switching effects modes, AI chats and preference changes, forum username editing/feedback, and YouTube search and playback.
+5. No changes to either Cloudflare Worker or Supabase database are required.
 
 ## Structure
 
-- `index.html`, `ai.html`, `forum.html`, `games.html`, `youtube.html`: page content and accessibility markup.
-- `assets/css/style.css`: shared design tokens, header/nav, layout, cards, dialog shell, cursor and responsive rules.
-- `assets/css/{ai,forum,youtube}.css`: specialized UI styling loaded only by its page; home and games use the common sheet only.
-- `assets/js/main.js`: shared header, active navigation, visual-effects preference and demand-driven custom cursor.
-- `assets/js/{ai,forum,games,youtube}.js`: page-specific behavior loaded only when required.
-- `tests/smoke-test.cjs`: deterministic offline checks using lightweight DOM stubs. Run `node tests/smoke-test.cjs` from this directory. This is not a full browser or network integration test.
+- `assets/css/style.css`: common design, transparent surfaces, RGB header and notifications, glowing quotes, game-case cards, responsive navigation, cursor and transitions.
+- `assets/css/{ai,forum,youtube,settings}.css`: page-specific styling.
+- `assets/js/main.js`: one shared header, active navigation, cursor, visual-effects and page appearance preferences.
+- `assets/js/{ai,forum,games,youtube,settings}.js`: page-specific functionality.
+- `assets/js/forum-account.js`: shared Supabase public client and profile/feedback actions, used by forum and settings.
+- `tests/smoke-test.cjs`: offline tests, run `node tests/smoke-test.cjs`.
 
-### Making changes
+## Central settings
 
-- Add or rename navigation links in the `navItems` array in `assets/js/main.js`. Each page's `data-page` attribute marks its active navigation item.
-- Change shared colors, typography, radius and spacing in the `:root` section of `assets/css/style.css`.
-- Change AI settings and backend URL in `assets/js/ai.js`.
-- Change the forum connection in `assets/js/forum.js`. The existing client-side Supabase configuration was retained; database security still depends on Supabase row-level security policies.
-- Change the YouTube Worker URL in `assets/js/youtube.js` (look for `API_BASE`). The supplied URL is configured as `https://youtube-api.mappinggerman04.workers.dev`. HTTPS is normalized if the scheme is accidentally omitted. Keep the API key as a Cloudflare Worker secret, not in this repository.
+Settings controls appearance, custom cursor, homepage quotes, AI features and default thinking level, forum post ordering/account/feedback, game cover size and YouTube default sorting. Existing AI settings and forum session are preserved. Forum account management requires an existing profile; a new visitor should first choose a username on the forum. The settings page will not silently sign in new anonymous users. Backend profile and feedback changes go to the existing Supabase project; all ordinary preferences are saved locally. Existing database policies remain responsible for access control.
 
-### Visual effects
-
-Full mode preserves the rainbow header and cyan cursor. Low mode pauses the RGB animation, uses the native cursor, and reduces nonessential animations. The preference is saved locally and shared across all pages. Reduced-motion preferences and touch input are respected; normal scrolling and browser text controls remain available.
+Full effects restores transparency, limited backdrop blur, glow and animation. Low effects keeps the content and navigation but pauses the header animation, uses the native cursor and reduces expensive effects. Reduced-motion preferences are respected. Cross-document page transitions require a browser that supports the View Transition API; others use straightforward navigation.
 
 ## Validation
 
-JavaScript syntax checked with Node; HTML checked for duplicate IDs, local stylesheet/script links, and a single shared header. Offline interaction checks cover navigation on all pages, the persistent low-effects toggle, cursor settling, mocked YouTube search/watch/comments, and the game confirmation dialog. No actual backend requests or Chromebook performance measurements were performed. Test production API calls on your deployed domain.
+Node syntax checks; HTML IDs and referenced files verified; mocked tests cover all six navigation states, cursor settling, preference persistence, sidebar, forum profile/feedback, YouTube watch/comment flow and game confirmation. Real-browser visual checks, live remote services and Chromebook performance are not verified here.
