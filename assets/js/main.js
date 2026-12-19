@@ -121,16 +121,21 @@
 })();
 
 // change the icon to google classroom when you click off
-    // Save the original title and favicon path
+document.addEventListener("DOMContentLoaded", () => {
     const originalTitle = document.title;
-    const favicon = document.getElementById('favicon');
-    const originalFavicon = favicon.href;
 
-    // Set what you want them to change to when away
+    // Find existing favicon or create one if missing
+    let favicon = document.querySelector("link[rel~='icon']");
+    if (!favicon) {
+      favicon = document.createElement("link");
+      favicon.rel = "icon";
+      document.head.appendChild(favicon);
+    }
+
+    const originalFavicon = favicon.href || "";
     const awayTitle = "Google Classroom";
-    const awayFavicon = "https://imglink.cc/cdn/A1ldO2SbuE.webp";
+    const awayFavicon = "https://gstatic.com";
 
-    // Listen for tab switching
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         document.title = awayTitle;
@@ -140,3 +145,5 @@
         favicon.href = originalFavicon;
       }
     });
+  });
+
