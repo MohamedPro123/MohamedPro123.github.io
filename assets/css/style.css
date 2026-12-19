@@ -236,9 +236,5 @@ body::before {
   pointer-events: none;
 }
 
-html {
-  scrollbar-gutter: stable;
-}
-
 
 
