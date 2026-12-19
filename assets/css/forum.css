@@ -378,3 +378,6 @@
 .primary-button {background:var(--accent);color:#091521;border-color:var(--accent);}
 .primary-button:hover {background:var(--accent-bright);color:#091521;box-shadow:none;}
 @media(max-width:650px){.icon-text-stack{gap:12px;}.icon-text-stack > svg{width:44px;height:44px;}}
+
+.post{background:#ffffff0c;border-color:#ffffff24;}
+.post:hover{background:#ffffff14;}

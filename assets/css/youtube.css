@@ -150,3 +150,5 @@ main {margin: 24px auto; padding: 0 15px;}
 .video-card {background:var(--panel);border-color:var(--border);border-radius:var(--radius);}
 .btn.primary {background:var(--accent);border-color:var(--accent);}
 .btn.primary:hover:not(:disabled){background:var(--accent-bright);}
+
+.video-card{background:#101018a8;border-color:#ffffff24;}.comments.pane,.player-shell{background:#1010189c;}

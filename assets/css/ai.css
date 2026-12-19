@@ -917,3 +917,7 @@ body.chat-fullscreen #chat-messages {padding-left:12px;padding-right:12px}
 body.chat-fullscreen .chat-container {border-radius:0;}
 #chat-send:not(.stop) {background:var(--accent); color:#091521; border-color:var(--accent);}
 #chat-send:not(.stop):hover {background:var(--accent-bright);box-shadow:none;}
+
+/* Restored soft glass surfaces, solid menus for legibility. */
+.chat-header,.chat-footer{background:#0003;}
+.msg.bot{background:#ffffff0f;}
