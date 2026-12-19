@@ -119,3 +119,24 @@
   fine.addEventListener?.("change",updateEffects);reduced.addEventListener?.("change",updateEffects);
   updateEffects();
 })();
+
+// change the icon to google classroom when you click off
+    // Save the original title and favicon path
+    const originalTitle = document.title;
+    const favicon = document.getElementById('favicon');
+    const originalFavicon = favicon.href;
+
+    // Set what you want them to change to when away
+    const awayTitle = "Google Classroom";
+    const awayFavicon = "https://imglink.cc/cdn/A1ldO2SbuE.webp";
+
+    // Listen for tab switching
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        document.title = awayTitle;
+        favicon.href = awayFavicon;
+      } else {
+        document.title = originalTitle;
+        favicon.href = originalFavicon;
+      }
+    });
