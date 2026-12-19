@@ -1763,6 +1763,18 @@ const STARTER_POOL = [
     "Compare renewable and fossil fuel energy",
     "Explain how the stock market works",
     "How should I prepare for a job interview?"
+   "What period is it at HSHCS right now?",
+    "How long until the next period ends?",
+    "What AP classes does HSHCS offer?",
+    "Who should I contact to change my schedule?",
+    "What clubs and sports does our school offer?",
+    "Do we have school tomorrow?",
+    "What academic programs are available at HSHCS?",
+    "How do I contact my guidance counselor?",
+    "Tell me about our school's nursing program",
+    "What college opportunities are available at HSHCS?",
+    "When are the next Regents exams?",
+    "Show me the HSHCS bell schedule"
 ];
 
 function pickStarters(count = 4) {
