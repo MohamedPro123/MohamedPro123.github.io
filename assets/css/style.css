@@ -221,3 +221,8 @@ body.low-effects .site-nav a[aria-current="page"] {box-shadow:none;}
 }
 
 body:not(.low-effects) .home-hero blockquote {backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+
+        body::before {
+                linear-gradient(rgba(0,0,0,.78), rgba(0,0,0,.78)),
+            filter: blur(3px);
+        }
