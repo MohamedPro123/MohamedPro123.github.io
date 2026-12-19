@@ -224,6 +224,8 @@ body:not(.low-effects) .home-hero blockquote {backdrop-filter:blur(3px);-webkit-
 body {
   position: relative; /* Keeps the overlay anchored to the body */
   min-height: 100vh;
+     scrollbar-gutter: stable both-edges;
+
 }
 
 body::before {
@@ -235,4 +237,5 @@ body::before {
   z-index: -1;     /* Places the overlay behind your page text/content */
   pointer-events: none;
 }
+
 
