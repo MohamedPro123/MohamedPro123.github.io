@@ -1,4 +1,5 @@
 "use strict";
+let popupCloseTimer = null;
 
 /* =========================================
    1. SUPABASE CONFIGURATION
@@ -35,6 +36,7 @@ const popupFooter = document.getElementById("popupFooter");
 const popupClose = document.getElementById("popupClose");
 
 function openPopup(title, heading, message, buttons = [], options = {}) {
+   clearTimeout(popupCloseTimer);
     previousFocus = document.activeElement;
     popupCanClose = options.closable !== false;
 
@@ -87,15 +89,22 @@ function openPopup(title, heading, message, buttons = [], options = {}) {
 function closePopup() {
     if (popup.hidden || !popupCanClose) return;
 
+    clearTimeout(popupCloseTimer);
+
     popup.classList.remove("active");
 
-    setTimeout(() => {
+    popupCloseTimer = setTimeout(() => {
         popup.hidden = true;
         document.body.style.overflow = "";
 
-        if (previousFocus && typeof previousFocus.focus === "function") {
+        if (
+            previousFocus &&
+            typeof previousFocus.focus === "function"
+        ) {
             previousFocus.focus();
         }
+
+        popupCloseTimer = null;
     }, 250);
 }
 
@@ -190,14 +199,14 @@ async function loadCurrentProfile() {
 
     const oldUsername = localStorage.getItem("forumUsername");
 
-    if (oldUsername && oldUsername.trim().length >= 3) {
-        try {
-            await saveUsername(oldUsername.trim());
-            return;
-        } catch (error) {
-            console.warn("Could not migrate old username:", error);
-        }
+if (oldUsername !== null && [...oldUsername].length <= 50) {
+    try {
+        await saveUsername(oldUsername);
+        return;
+    } catch (error) {
+        console.warn("Could not migrate old username:", error);
     }
+}
 
     await promptForUsername();
 }
@@ -229,13 +238,13 @@ function promptForUsername() {
         const input = document.createElement("input");
         input.className = "dialog-input";
         input.placeholder = "Choose a username";
-        input.maxLength = 20;
+        input.maxLength = 50;
         input.autocomplete = "nickname";
 
         const hint = document.createElement("span");
         hint.className = "field-hint";
-        hint.textContent = "3–20 characters. Letters, numbers, spaces, - and _.";
-
+        hint.textContent = "Maximum 50 characters. Duplicate usernames are allowed.";
+       
         field.append(label, input, hint);
         popupContent.appendChild(field);
 
@@ -287,7 +296,7 @@ async function loadProfileNames() {
 }
 
 function displayUsername(userId, fallback) {
-    return profileNames[userId] || fallback || "Anonymous";
+    return profileNames[userId] ?? fallback ?? "Anonymous";
 }
 
 
@@ -647,6 +656,7 @@ function getPostScore(postId) {
 function createPostElement(post) {
     const element = document.createElement("article");
     element.className = "post";
+   element.dataset.postId = String(post.id);
 
     const top = document.createElement("div");
     top.className = "post-topline";
