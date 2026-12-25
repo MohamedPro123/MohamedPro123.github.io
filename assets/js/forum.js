@@ -730,19 +730,21 @@ function createPostElement(post) {
     downvote.setAttribute("aria-label", "Downvote");
     downvote.addEventListener("click", () => toggleVote(post.id, -1));
 
-    const replyButton = document.createElement("button");
-    replyButton.className = "action-button";
-    replyButton.textContent = "View replies";
-    replyButton.addEventListener("click", async () => {
-        repliesArea.classList.toggle("open");
+const replyButton = document.createElement("button");
+replyButton.className = "action-button reply-toggle";
+   replyButton.textContent = "Reply";
 
-        if (repliesArea.classList.contains("open")) {
-            await loadReplies(post.id, repliesArea);
-            replyButton.textContent = "Hide replies";
-        } else {
-            replyButton.textContent = "View replies";
-        }
-    });
+replyButton.addEventListener("click", async () => {
+    if (repliesArea.classList.contains("open")) {
+        repliesArea.classList.remove("open");
+        replyButton.textContent = "Reply";
+    } else {
+        repliesArea.classList.add("open");
+        replyButton.textContent = "Hide replies";
+
+        await loadReplies(post.id, repliesArea, true);
+    }
+});
 
     const deleteButton = document.createElement("button");
     deleteButton.className = "action-button post-delete";
@@ -758,9 +760,11 @@ function createPostElement(post) {
     const repliesArea = document.createElement("div");
     repliesArea.className = "replies-area";
 
-    element.append(actions,repliesArea);
+element.append(actions, repliesArea);
 
-    return element;
+loadReplies(post.id, repliesArea);
+
+return element;
 }
 
 function formatDate(dateString) {
@@ -842,9 +846,25 @@ async function loadReplies(postId, container) {
 
         if (error) throw error;
 
-        const replies = data || [];
+const replies = data || [];
 
-        container.replaceChildren();
+container.replaceChildren();
+
+if (replies.length === 0 && !forceOpen) {
+    container.classList.remove("open");
+
+    if (replyButton) {
+        replyButton.textContent = "Reply";
+    }
+
+    return;
+}
+
+container.classList.add("open");
+
+if (replyButton) {
+    replyButton.textContent = "Hide replies";
+}
 
         const heading = document.createElement("h4");
         heading.className = "replies-heading";
