@@ -833,8 +833,11 @@ async function toggleVote(postId, value) {
    8. NESTED REPLIES
 ========================================= */
 
-async function loadReplies(postId, container) {
-    container.innerHTML =
+async function loadReplies(postId, container, forceOpen = false) {
+    const replyButton = container
+        .closest(".post")
+        ?.querySelector(".reply-toggle");
+   container.innerHTML =
         '<div class="empty-state">Loading replies...</div>';
 
     try {
