@@ -186,9 +186,6 @@ body.low-effects .msg,body.low-effects .post,body.low-effects .fi,body.low-effec
   .site-glow::before { animation:none; }
 }
 
-.project-video-icon {display:grid;place-items:center;background:#ff003318;}
-.project-video-icon::after {content:"";border-left:15px solid #ff617e;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px;}
-
 /* Cross-page transitions. Unsupported browsers simply follow ordinary links. */
 @view-transition { navigation:auto; }
 ::view-transition-old(root) { animation:site-page-out .18s ease both; }
