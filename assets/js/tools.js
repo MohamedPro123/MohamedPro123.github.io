@@ -28,13 +28,6 @@ function today(date=new Date()){const p=parts(localDateFormatter,date);return p.
 const formatDate=s=>s?new Date(s+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}):"No due date";
 const dateIsValid=s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s);
 
-// Fallback for the original shared main.js until Tools is added to navItems.
-const mainNav=document.querySelector("#site-header .site-nav");
-if(mainNav&&!mainNav.querySelector('a[href="tools.html"]')){
- const link=node("a","","Tools");link.href="tools.html";link.setAttribute("aria-current","page");
- const settingsLink=mainNav.querySelector('a[href="settings.html"]');
- mainNav.insertBefore(link,settingsLink||null);
-}
 // Navigation: browser hash links and keyboard-accessible ordinary buttons.
 function selectTool(name,writeHash=false){if(!$("tool-"+name))name="gpa";$$(".tool-panel").forEach(e=>e.hidden=e.id!=="tool-"+name);$$("[data-tool]").forEach(b=>{if(b.dataset.tool===name)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");});if(writeHash)history.replaceState(null,"","#"+name);if(name==="planner")renderPlanner();if(name==="focus")renderFocus();}
 $$("[data-tool]").forEach(b=>b.addEventListener("click",()=>selectTool(b.dataset.tool,true)));
