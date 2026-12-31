@@ -11,7 +11,7 @@
   const body = document.body;
   const page = body.dataset.page;
   const navItems = [
-    ["index","About"],["ai","AI"],["forum","Forums"],["games","Games"],["youtube","YouTube"],["settings","Settings"]
+    ["index","About"],["ai","AI"],["forum","Forums"],["games","Games"],["youtube","YouTube"],["tools","Useful Tools"],["settings","Settings"]
   ];
   const header = document.getElementById("site-header");
   const socials = `<div class="social-icons">
