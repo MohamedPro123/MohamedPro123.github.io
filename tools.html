@@ -188,9 +188,11 @@ body.low-effects .tools-page .tool-panel:not([hidden]) {animation:none;}
   .tools-page .tools-work {min-height:420px;}
 }
 
+.tools-page .tools-settings-link {display:inline-block;font-size:.84rem;font-weight:600;margin:8px 0;}
+.tools-page .period-controls a {font-weight:600;}
 </style>
 <script defer src="assets/js/main.js?v=2.1"></script>
-<script defer src="assets/js/tools.js?v=1.0"></script>
+<script defer src="assets/js/tools.js?v=1.1"></script>
 </head>
 <body data-page="tools">
 <header id="site-header" class="site-header"><a class="site-brand" href="index.html">Mohamed’s Website</a></header>
@@ -202,10 +204,7 @@ body.low-effects .tools-page .tool-panel:not([hidden]) {animation:none;}
   <section class="frosted-card period-panel" aria-labelledby="period-heading">
     <div class="period-top">
       <div><div class="tools-kicker">HSHCS · REGULAR BELL SCHEDULE</div><h2 id="period-heading">School day</h2><p id="period-description">Loading New York time…</p></div>
-      <div class="period-controls">
-        <label for="period-grade">Grade</label><select id="period-grade"><option value="upper">10–12</option><option value="9">9</option></select>
-        <label class="tools-check period-off"><input type="checkbox" id="period-off"> No classes today</label>
-      </div>
+      <div class="period-controls"><span id="period-grade-label">Grades 10–12</span><a href="settings.html#tools">Schedule settings</a></div>
     </div>
     <div class="period-content">
       <div><div id="period-clock" class="period-clock">--:--</div><div id="period-caption" class="period-caption">Time remaining</div></div>
@@ -255,7 +254,7 @@ body.low-effects .tools-page .tool-panel:not([hidden]) {animation:none;}
         <div class="tool-heading"><h2 id="focus-title">Focus Timer</h2><p>Use timed study sessions with short or long breaks.</p></div>
         <div class="focus-layout"><div class="focus-face"><div id="focus-mode-label">Focus session</div><div id="focus-display">25:00</div><div class="tools-progress" id="focus-progress" role="progressbar" aria-label="Focus time elapsed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><span id="focus-status" class="tools-muted" aria-live="polite">Ready to start</span></div>
         <div class="focus-options"><div class="tools-segment" aria-label="Timer mode"><button type="button" data-focus="work" aria-pressed="true">Focus</button><button type="button" data-focus="short" aria-pressed="false">Short break</button><button type="button" data-focus="long" aria-pressed="false">Long break</button></div>
-        <div class="tools-fields focus-fields"><label>Focus (min)<input id="focus-work" type="number" min="1" max="180" value="25"></label><label>Short break (min)<input id="focus-short" type="number" min="1" max="60" value="5"></label><label>Long break (min)<input id="focus-long" type="number" min="1" max="120" value="15"></label></div>
+        <p class="tools-muted" id="focus-duration-label">Focus: 25 min · Short break: 5 min · Long break: 15 min</p><a class="tools-settings-link" href="settings.html#tools">Change timer durations and sound</a>
         <div class="tools-actions"><button type="button" class="tool-button primary" id="focus-toggle">Start</button><button type="button" class="tool-button" id="focus-reset">Reset</button></div><p class="tools-muted">Completed focus sessions: <strong id="focus-count">0</strong>. Timer resumes after a refresh.</p></div></div>
       </section>
       <section class="tool-panel" id="tool-flashcards" aria-labelledby="flash-title" hidden>
@@ -290,13 +289,13 @@ body.low-effects .tools-page .tool-panel:not([hidden]) {animation:none;}
       </section>
       <section class="tool-panel" id="tool-regents" aria-labelledby="regents-title" hidden>
         <div class="tool-heading"><h2 id="regents-title">Regents Tracker</h2><p>Record exam results, graduation credits and your personal goals.</p></div>
-        <div class="regents-goals"><div><div class="review-header"><strong>Exams satisfied</strong><span id="regents-count">0 / 5</span></div><div class="tools-progress" id="regents-progress" role="progressbar" aria-label="Exam goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><label>Exam goal<input id="exam-goal" type="number" min="1" max="30" value="5" step="1"></label></div><div><div class="review-header"><strong>Credits earned</strong><span id="credits-count">0 / 44</span></div><div class="tools-progress" id="credits-progress" role="progressbar" aria-label="Credit goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div class="tools-fields"><label>Earned<input id="earned-credits" type="number" min="0" max="200" step="0.5" value="0"></label><label>Credit goal<input id="credit-goal" type="number" min="1" max="200" step="0.5" value="44"></label></div></div></div>
+        <div class="regents-goals"><div><div class="review-header"><strong>Exams satisfied</strong><span id="regents-count">0 / 5</span></div><div class="tools-progress" id="regents-progress" role="progressbar" aria-label="Exam goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><p class="tools-muted"><a href="settings.html#tools">Change exam goal</a></p></div><div><div class="review-header"><strong>Credits earned</strong><span id="credits-count">0 / 44</span></div><div class="tools-progress" id="credits-progress" role="progressbar" aria-label="Credit goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><div class="tools-fields"><label>Earned<input id="earned-credits" type="number" min="0" max="200" step="0.5" value="0"></label></div><p class="tools-muted"><a href="settings.html#tools">Change credit goal</a></p></div></div>
         <form id="regents-form" class="tools-form"><div class="tools-fields"><label>Exam<input id="exam-name" list="exam-options" required maxlength="100" placeholder="Algebra I"><datalist id="exam-options"><option>English Language Arts</option><option>Algebra I</option><option>Geometry</option><option>Algebra II</option><option>Living Environment</option><option>Life Science: Biology</option><option>Earth Science</option><option>Earth and Space Sciences</option><option>Chemistry</option><option>Physics</option><option>Global History and Geography II</option><option>United States History and Government</option></datalist></label><label>Score (optional)<input id="exam-score" type="number" min="0" max="100"></label><label>Date (optional)<input id="exam-date" type="date"></label><label>Status<select id="exam-status"><option value="planned">Planned</option><option value="taken">Taken / not yet satisfied</option><option value="satisfied">Satisfied (verified by school)</option></select></label></div><div class="tools-actions"><button type="submit" class="tool-button primary" id="exam-save">+ Add exam</button><button type="button" class="tool-button" id="exam-cancel" hidden>Cancel edit</button></div></form>
         <div id="regents-list" class="tools-list"></div><p class="tools-muted">The 5-exam and 44-credit targets are editable planning defaults, not a graduation eligibility determination. Credit distribution, diploma pathways, exemptions and cohort-specific rules may differ. Confirm your transcript and exam requirements with guidance. <a href="https://www.schools.nyc.gov/learning/student-journey/graduation-requirements" target="_blank" rel="noopener noreferrer">NYCPS graduation information</a>.</p>
       </section>
     </div>
   </div>
-  <footer class="tools-footer"><p id="tools-storage-status">Your entries are saved in this browser, not on a server. On a shared device, avoid entering private information.</p><button type="button" class="tool-button" id="tools-export">Export all data</button><button type="button" class="tool-button" id="tools-reset">Clear all tool data</button></footer>
+  <footer class="tools-footer"><p id="tools-storage-status">Your entries are saved in this browser, not on a server. On a shared device, avoid entering private information.</p><a class="tools-settings-link" href="settings.html#tools">Manage Academic Tools settings &amp; data</a></footer>
 </main>
 </body>
 </html>

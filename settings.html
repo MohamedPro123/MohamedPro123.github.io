@@ -12,10 +12,10 @@
 <link rel="stylesheet" href="assets/css/settings.css?v=2.1">
 <script defer src="assets/js/main.js?v=2.1"></script>
 <script defer src="assets/js/forum-account.js?v=2.1"></script>
-<script defer src="assets/js/settings.js?v=2.1"></script>
+<script defer src="assets/js/settings.js?v=2.2"></script>
 </head>
 <body data-page="settings">
-<header id="site-header" class="site-header"><a class="site-brand" href="mohamedpro123.github.io">Mohamed’s Website</a></header>
+<header id="site-header" class="site-header"><a class="site-brand" href="index.html">Mohamed’s Website</a></header>
 <main class="site-main settings-main">
   <div class="page-heading"><h2>Settings</h2><p>Manage the appearance and preferences of your website experience.</p></div>
   <div class="settings-shell">
@@ -26,6 +26,7 @@
       <a href="#forum" data-section="forum">Forums</a>
       <a href="#games" data-section="games">Games</a>
       <a href="#youtube" data-section="youtube">YouTube</a>
+      <a href="#tools" data-section="tools">Academic Tools</a>
     </nav>
     <div class="settings-content">
       <section id="section-general" class="settings-panel">
@@ -80,6 +81,25 @@
         <h2>YouTube</h2><p class="settings-description">Set your default browsing preferences.</p>
         <div class="setting-row"><label for="youtube-order"><strong>Search order</strong><small>Default sorting for video searches.</small></label><select id="youtube-order"><option value="relevance">Relevance</option><option value="date">Newest</option><option value="viewCount">Most viewed</option></select></div>
         <div class="setting-row"><label for="youtube-comments"><strong>Comment order</strong><small>Choose top or newest comments when opening a video.</small></label><select id="youtube-comments"><option value="relevance">Top comments</option><option value="time">Newest comments</option></select></div>
+      </section>
+      <section id="section-tools" class="settings-panel" hidden>
+        <h2>Academic Tools</h2><p class="settings-description">Manage your school schedule, study timer, graduation targets and browser-local data.</p>
+        <h3>School schedule</h3>
+        <div class="setting-row"><label for="tools-grade"><strong>Grade level</strong><small>Grade 9 includes period 9. Grades 10–12 end after period 8.</small></label><select id="tools-grade"><option value="upper">10–12</option><option value="9">9</option></select></div>
+        <label class="setting-row"><span><strong>No classes today</strong><small>Pause the regular bell schedule for today in New York. Resets automatically tomorrow.</small></span><input id="tools-day-off" type="checkbox" class="setting-toggle"></label>
+        <h3>Focus timer</h3>
+        <div class="setting-row"><label for="tools-work"><strong>Focus duration</strong><small>Minutes per study session. Changes apply to the next session.</small></label><input id="tools-work" type="number" min="1" max="180" step="1" style="width:95px"></div>
+        <div class="setting-row"><label for="tools-short"><strong>Short break</strong><small>Minutes per short break.</small></label><input id="tools-short" type="number" min="1" max="60" step="1" style="width:95px"></div>
+        <div class="setting-row"><label for="tools-long"><strong>Long break</strong><small>Minutes per long break.</small></label><input id="tools-long" type="number" min="1" max="120" step="1" style="width:95px"></div>
+        <label class="setting-row"><span><strong>Timer completion sound</strong><small>Play a short alert when a focus session or break ends. Keep the Tools tab open; browser audio restrictions may apply.</small></span><input type="checkbox" id="tools-sound" class="setting-toggle"></label>
+        <h3>Regents and graduation</h3>
+        <div class="setting-row"><label for="tools-exam-goal"><strong>Exam goal</strong><small>Personal planning target, not an official graduation determination.</small></label><input id="tools-exam-goal" type="number" min="1" max="30" step="1" style="width:95px"></div>
+        <div class="setting-row"><label for="tools-credit-goal"><strong>Credit goal</strong><small>Personal graduation credit target. Confirm requirements with guidance.</small></label><input id="tools-credit-goal" type="number" min="1" max="200" step="0.5" style="width:95px"></div>
+        <h3>Local data</h3>
+        <p class="settings-description">Your grades, notes, flashcards, assignments, exams and timer history are stored on this browser.</p>
+        <div class="settings-inline"><button class="settings-button" type="button" id="tools-export">Export all tool data</button><button class="settings-button" type="button" id="tools-clear" style="color:#ffb4bd;border-color:#ef444466;background:#ef444419">Clear tool data</button></div>
+        <p class="settings-description">Clearing records preserves these preferences and does not affect AI chats or other website data.</p>
+        <a class="settings-link" href="tools.html">Return to Academic Tools</a>
       </section>
       <p id="settings-status" class="settings-message" role="status"></p>
     </div>
