@@ -5,13 +5,14 @@
   const ui=window.SiteUI;
   const status=$("settings-status");
   function announce(text,error=false,target=status){target.textContent=text;target.classList.toggle("error",error);}
-  const sections=["general","index","ai","forum","games","youtube"];
+  const sections=["general","index","ai","forum","games","youtube","tools"];
   let forumProfile=null,forumLoading=false,forumLoaded=false;
   function selectSection(){
     const hash=location.hash.slice(1), section=sections.includes(hash)?hash:"general";
     sections.forEach(id=>{$("section-"+id).hidden=id!==section;});
     document.querySelectorAll(".settings-sidebar [data-section]").forEach(a=>{if(a.dataset.section===section)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current");});
     announce("");
+    if(section==="tools")renderToolSettings();
     if(section==="forum"&&!forumLoading&&!forumLoaded)loadForum();
   }
   window.addEventListener("hashchange",selectSection);
@@ -30,6 +31,47 @@
   selectPref("forum-sort","site-forum-sort","newest",["newest","oldest","top"]);
   selectPref("youtube-order","site-youtube-order","relevance",["relevance","date","viewCount"]);
   selectPref("youtube-comments","site-youtube-comments","relevance",["relevance","time"]);
+  // Academic Tools preferences are separate from records, so an open Tools tab
+  // cannot overwrite changes made here. Existing values serve as migration defaults.
+  const TOOL_KEY="academic-tools-v1", TOOL_PREF_KEY="academic-tools-preferences-v1";
+  function readObject(key){try{const value=JSON.parse(localStorage.getItem(key)||"{}");return value&&typeof value==="object"&&!Array.isArray(value)?value:{};}catch{return {};}}
+  function toolToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const get=type=>parts.find(p=>p.type===type).value;return get("year")+"-"+get("month")+"-"+get("day");}
+  const bounded=(v,fallback,min,max,step=1)=>{const n=Number(v);return v!==""&&v!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n/step)*step)):fallback;};
+  function getToolPrefs(){
+    const old=readObject(TOOL_KEY),p=readObject(TOOL_PREF_KEY),m={...old.focus?.minutes,...p.minutes};
+    return {gradeLevel:(p.gradeLevel??old.gradeLevel)==="9"?"9":"upper",dayOff:typeof (p.dayOff??old.dayOff)==="string"?(p.dayOff??old.dayOff):"",sound:p.sound!==false,minutes:{work:bounded(m.work,25,1,180),short:bounded(m.short,5,1,60),long:bounded(m.long,15,1,120)},examGoal:bounded(p.examGoal??old.examGoal,5,1,30),creditGoal:bounded(p.creditGoal??old.creditGoal,44,1,200,.5)};
+  }
+  function renderToolSettings(){
+    const p=getToolPrefs();
+    $("tools-grade").value=p.gradeLevel;$("tools-day-off").checked=p.dayOff===toolToday();$("tools-sound").checked=p.sound;
+    for(const k of ["work","short","long"])$("tools-"+k).value=p.minutes[k];
+    $("tools-exam-goal").value=p.examGoal;$("tools-credit-goal").value=p.creditGoal;
+  }
+  function changeTools(change){
+    const p=getToolPrefs();change(p);
+    try{localStorage.setItem(TOOL_PREF_KEY,JSON.stringify(p));announce("Academic Tools preference saved.");}
+    catch{announce("Could not save preference.",true);}
+    renderToolSettings();
+  }
+  $("tools-grade").addEventListener("change",()=>changeTools(p=>p.gradeLevel=$("tools-grade").value==="9"?"9":"upper"));
+  $("tools-day-off").addEventListener("change",()=>changeTools(p=>p.dayOff=$("tools-day-off").checked?toolToday():""));
+  $("tools-sound").addEventListener("change",()=>changeTools(p=>p.sound=$("tools-sound").checked));
+  for(const [k,max] of [["work",180],["short",60],["long",120]])$("tools-"+k).addEventListener("change",()=>changeTools(p=>p.minutes[k]=bounded($("tools-"+k).value,p.minutes[k],1,max)));
+  $("tools-exam-goal").addEventListener("change",()=>changeTools(p=>p.examGoal=bounded($("tools-exam-goal").value,p.examGoal,1,30)));
+  $("tools-credit-goal").addEventListener("change",()=>changeTools(p=>p.creditGoal=bounded($("tools-credit-goal").value,p.creditGoal,1,200,.5)));
+  $("tools-export").addEventListener("click",()=>{
+    try{
+      const payload={...readObject(TOOL_KEY),preferences:getToolPrefs()};
+      const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+      const a=document.createElement("a");a.href=url;a.download="academic-tools-"+toolToday()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);announce("Academic Tools export prepared.");
+    }catch{announce("Could not export data.",true);}
+  });
+  $("tools-clear").addEventListener("click",()=>{
+    if(!confirm("Permanently clear Academic Tools records and timer history on this browser? Your preferences and other website data will be kept."))return;
+    try{localStorage.setItem(TOOL_PREF_KEY,JSON.stringify(getToolPrefs()));localStorage.removeItem(TOOL_KEY);renderToolSettings();announce("Academic Tools data cleared.");}
+    catch{announce("Could not clear data.",true);}
+  });
+  window.addEventListener("storage",event=>{if(event.key===TOOL_PREF_KEY||event.key===TOOL_KEY){if(location.hash==="#tools")renderToolSettings();}});
   const aiOptions=[
     ["study","Study mode","Explain things step by step like a tutor."],
     ["thinkingPicker","Thinking level menu","Choose faster answers or deeper reasoning."],
