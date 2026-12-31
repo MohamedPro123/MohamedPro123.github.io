@@ -9,6 +9,18 @@ const KEY="academic-tools-v1";
 const emptyState = () => ({gpa:[{id:id(),name:"",grade:"",credits:"1",level:"regular"}], grade:{current:"82",weight:"30",target:"85"}, focus:{mode:"work",minutes:{work:25,short:5,long:15},remaining:1500000,end:null,count:0,finished:false},deckId:null,decks:[],tasks:[],notes:[],noteId:null,exams:[],examGoal:5,earnedCredits:0,creditGoal:44,gradeLevel:"upper",dayOff:""});
 let state=emptyState();
 try {const raw=JSON.parse(localStorage.getItem(KEY)||"null");if(raw&&typeof raw==="object"){state={...state,...raw};for(const key of ["gpa","decks","tasks","notes","exams"])if(!Array.isArray(state[key]))state[key]=[];state.focus={...emptyState().focus,...raw.focus,minutes:{...emptyState().focus.minutes,...raw.focus?.minutes}};}} catch {}
+const PREF_KEY="academic-tools-preferences-v1";
+function readToolPreferences(){
+  try{const p=JSON.parse(localStorage.getItem(PREF_KEY)||"{}");return p&&typeof p==="object"&&!Array.isArray(p)?p:{};}catch{return {};}
+}
+let prefs=readToolPreferences();
+function applySchedulePreferences(){
+  if(prefs.gradeLevel==="9"||prefs.gradeLevel==="upper")state.gradeLevel=prefs.gradeLevel;
+  if(typeof prefs.dayOff==="string")state.dayOff=prefs.dayOff;
+  if(Number.isFinite(prefs.examGoal))state.examGoal=Math.min(30,Math.max(1,Math.round(prefs.examGoal)));
+  if(Number.isFinite(prefs.creditGoal))state.creditGoal=Math.min(200,Math.max(1,Math.round(prefs.creditGoal*2)/2));
+}
+applySchedulePreferences();
 let saveTimer;
 function save(){clearTimeout(saveTimer);saveTimer=null;try{localStorage.setItem(KEY,JSON.stringify(state));$("tools-storage-status").textContent="Your entries are saved in this browser, not on a server. On a shared device, avoid entering private information.";if($("note-status").textContent==="Autosaving…")text("note-status","Saved locally");}catch{ $("tools-storage-status").textContent="Storage is unavailable or full. Changes may not survive a reload. Export your data before leaving.";if($("note-status").textContent==="Autosaving…")text("note-status","Not saved — storage unavailable");}}
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(save,220);}
@@ -28,6 +40,13 @@ function today(date=new Date()){const p=parts(localDateFormatter,date);return p.
 const formatDate=s=>s?new Date(s+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}):"No due date";
 const dateIsValid=s=>!s||/^\d{4}-\d{2}-\d{2}$/.test(s);
 
+// Fallback for the original shared main.js until Tools is added to navItems.
+const mainNav=document.querySelector("#site-header .site-nav");
+if(mainNav&&!mainNav.querySelector('a[href="tools.html"]')){
+ const link=node("a","","Tools");link.href="tools.html";link.setAttribute("aria-current","page");
+ const settingsLink=mainNav.querySelector('a[href="settings.html"]');
+ mainNav.insertBefore(link,settingsLink||null);
+}
 // Navigation: browser hash links and keyboard-accessible ordinary buttons.
 function selectTool(name,writeHash=false){if(!$("tool-"+name))name="gpa";$$(".tool-panel").forEach(e=>e.hidden=e.id!=="tool-"+name);$$("[data-tool]").forEach(b=>{if(b.dataset.tool===name)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");});if(writeHash)history.replaceState(null,"","#"+name);if(name==="planner")renderPlanner();if(name==="focus")renderFocus();}
 $$("[data-tool]").forEach(b=>b.addEventListener("click",()=>selectTool(b.dataset.tool,true)));
@@ -48,13 +67,10 @@ function periodInfo(date,grade,dayOff){
  if(next)return {title:"Passing period",description:"Between classes",clock:clock((next[1]-t)*60000),caption:"Until next class",range:timeLabel(next[1]-3)+" – "+timeLabel(next[1]),next:"Next: Period "+next[0]+" at "+timeLabel(next[1]),percent:(t-(next[1]-3))/3*100,active:null};
  return {title:t>=920?"School day over":"Dismissal",description:t>=920?"All regular periods have ended.":"Your last regular period has ended.",clock:"00:00",caption:"No class time remaining",range:"Last period ended at "+timeLabel(last[2]),next:"Next regular school day begins at 8:10 AM",percent:100,active:null};
 }
-$("period-grade").value=state.gradeLevel==="9"?"9":"upper";
-$("period-off").checked=state.dayOff===today();
+
 function renderSchedule(){const tbody=$("schedule-body");tbody.replaceChildren();for(const p of SCHEDULE){const tr=node("tr");tr.dataset.period=p[0];tr.append(node("td","",p[0]===9?"Period 9 (9th grade only)":"Period "+p[0]),node("td","",rangeLabel(p)),node("td","",p[2]-p[1]+" min"));tbody.append(tr);}}
 let lastActive;
-function renderPeriod(date=new Date()){const result=periodInfo(date,state.gradeLevel,state.dayOff);text("period-heading",result.title);text("period-description",result.description);text("period-clock",result.clock);text("period-caption",result.caption);text("period-range",result.range);text("period-percent",Math.round(clamp(result.percent,0,100))+"%");text("period-next",result.next);text("period-now",date.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",second:"2-digit"})+" ET");progress("period-progress",result.percent);$("period-off").checked=state.dayOff===today(date);if(lastActive!==result.active){$$("#schedule-body tr").forEach(r=>r.classList.toggle("current-period",Number(r.dataset.period)===result.active));lastActive=result.active;}}
-$("period-grade").addEventListener("change",e=>{state.gradeLevel=e.target.value;save();renderPeriod();});
-$("period-off").addEventListener("change",e=>{state.dayOff=e.target.checked?today():"";save();renderPeriod();});
+function renderPeriod(date=new Date()){const result=periodInfo(date,state.gradeLevel,state.dayOff);text("period-heading",result.title);text("period-description",result.description);text("period-clock",result.clock);text("period-caption",result.caption);text("period-range",result.range);text("period-percent",Math.round(clamp(result.percent,0,100))+"%");text("period-next",result.next);text("period-now",date.toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit",second:"2-digit"})+" ET");progress("period-progress",result.percent);text("period-grade-label",state.gradeLevel==="9"?"Grade 9":"Grades 10–12");if(lastActive!==result.active){$$("#schedule-body tr").forEach(r=>r.classList.toggle("current-period",Number(r.dataset.period)===result.active));lastActive=result.active;}}
 renderSchedule();renderPeriod();
 
 // GPA: transparent, illustrative 4.0 scale, credit-weighted.
@@ -79,15 +95,59 @@ $("grade-form").addEventListener("submit",e=>{e.preventDefault();renderGrade();}
 const f=state.focus;
 const modeLabels={work:"Focus session",short:"Short break",long:"Long break"};
 const maxMinutes={work:180,short:60,long:120};
+const originalTitle=document.title;
+let audioContext=null;
+function prepareAudio(){
+  if(readToolPreferences().sound===false)return;
+  try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    if(!audioContext||audioContext.state==="closed")audioContext=new Audio();
+    if(audioContext.state!=="running")audioContext.resume().catch(()=>{});
+  }catch{}
+}
+function playFinishSound(){
+  if(readToolPreferences().sound===false||!audioContext||audioContext.state!=="running")return;
+  try{
+    // Short two-tone alert; no audio download or remote API.
+    const start=audioContext.currentTime+.04;
+    for(const [offset,hz] of [[0,760],[.25,1020],[.62,760],[.87,1020]]){
+      const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),at=start+offset;
+      oscillator.type="sine";oscillator.frequency.value=hz;
+      gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(.18,at+.025);
+      gain.gain.exponentialRampToValueAtTime(.001,at+.22);
+      oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(at);oscillator.stop(at+.24);
+    }
+  }catch{}
+}
+function updateFocusTitle(){const title=f.finished?"timer finished":originalTitle;if(document.title!==title)document.title=title;}
+function configuredMinutes(){
+  const result={...f.minutes};
+  for(const k of Object.keys(maxMinutes)){
+    const n=prefs.minutes?.[k];
+    if(Number.isFinite(n))result[k]=clamp(Math.round(n),1,maxMinutes[k]);
+  }
+  return result;
+}
+function applyFocusPreferences(force=false){
+  const idle=f.end===null&&!f.finished&&f.remaining===focusDuration();
+  const next=configuredMinutes();
+  if(force||idle||f.finished){
+    f.minutes=next;
+    if(idle||force)f.remaining=focusDuration();
+  }
+  text("focus-duration-label", "Focus: "+next.work+" min · Short break: "+next.short+" min · Long break: "+next.long+" min");
+}
+applyFocusPreferences();
 function focusDuration(){return f.minutes[f.mode]*60000;}
-function finishFocus(now=Date.now()){if(f.end!==null&&now>=f.end){f.remaining=0;f.end=null;f.finished=true;if(f.mode==="work")f.count++;save();}}
+function finishFocus(now=Date.now()){if(f.end!==null&&now>=f.end){f.remaining=0;f.end=null;f.finished=true;if(f.mode==="work")f.count++;save();updateFocusTitle();playFinishSound();}}
 function focusRemaining(now=Date.now()){return f.end===null?f.remaining:Math.max(0,f.end-now);}
-function renderFocus(now=Date.now()){finishFocus(now);const remaining=focusRemaining(now);text("focus-mode-label",modeLabels[f.mode]);text("focus-display",clock(remaining));text("focus-count",f.count);text("focus-toggle",f.end!==null?"Pause":f.finished?"Start again":remaining<focusDuration()?"Resume":"Start");text("focus-status",f.finished?(f.mode==="work"?"Session complete. Time for a break!":"Break complete. Ready to focus?"):f.end!==null?"Timer running":remaining<focusDuration()?"Paused":"Ready to start");progress("focus-progress",100*(1-remaining/focusDuration()));$$("[data-focus]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.focus===f.mode)));for(const k of Object.keys(maxMinutes))$("focus-"+k).disabled=f.end!==null||(!f.finished&&remaining<focusDuration());}
-function resetFocus(){f.end=null;f.remaining=focusDuration();f.finished=false;save();renderFocus();}
-for(const k of Object.keys(maxMinutes)){const input=$("focus-"+k);input.value=f.minutes[k];input.addEventListener("change",()=>{const previousDuration=focusDuration();let n=number(input.value);if(!Number.isFinite(n))n=f.minutes[k];n=clamp(Math.round(n),1,maxMinutes[k]);f.minutes[k]=n;input.value=n;if(f.mode===k&&f.end===null&&!f.finished&&f.remaining===previousDuration)f.remaining=focusDuration();save();renderFocus();});}
+function renderFocus(now=Date.now()){finishFocus(now);const remaining=focusRemaining(now);text("focus-mode-label",modeLabels[f.mode]);text("focus-display",clock(remaining));text("focus-count",f.count);text("focus-toggle",f.end!==null?"Pause":f.finished?"Start again":remaining<focusDuration()?"Resume":"Start");text("focus-status",f.finished?(f.mode==="work"?"Session complete. Time for a break!":"Break complete. Ready to focus?"):f.end!==null?"Timer running":remaining<focusDuration()?"Paused":"Ready to start");progress("focus-progress",100*(1-remaining/focusDuration()));$$("[data-focus]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.focus===f.mode)));updateFocusTitle();}
+function resetFocus(){f.end=null;f.finished=false;applyFocusPreferences(true);f.remaining=focusDuration();save();renderFocus();}
 $$("[data-focus]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.focus===f.mode)return;if(f.end!==null&&!confirm("Stop the current timer and switch modes?"))return;f.mode=b.dataset.focus;resetFocus();}));
-$("focus-toggle").addEventListener("click",()=>{finishFocus();if(f.end!==null){f.remaining=focusRemaining();f.end=null;}else {if(f.finished||f.remaining<=0){f.remaining=focusDuration();f.finished=false;}f.end=Date.now()+f.remaining;}save();renderFocus();});
+$("focus-toggle").addEventListener("click",()=>{prepareAudio();finishFocus();if(f.end!==null){f.remaining=focusRemaining();f.end=null;}else {applyFocusPreferences();if(f.finished||f.remaining<=0){f.finished=false;applyFocusPreferences(true);}f.end=Date.now()+f.remaining;}save();renderFocus();});
 $("focus-reset").addEventListener("click",resetFocus);renderFocus();
+document.addEventListener("pointerdown",()=>{if(f.end!==null)prepareAudio();});
 
 // Flashcards
 let cardIndex=0,flipped=false,editCard=null;
@@ -171,16 +231,18 @@ let editExam=null;
 function resetExam(){editExam=null;$("regents-form").reset();text("exam-save","+ Add exam");$("exam-cancel").hidden=true;}
 function renderRegents(){const unique=new Set(state.exams.filter(e=>e.status==="satisfied").map(e=>e.name.trim().toLowerCase())).size;text("regents-count",unique+" / "+state.examGoal);text("credits-count",state.earnedCredits+" / "+state.creditGoal);progress("regents-progress",unique/state.examGoal*100);progress("credits-progress",state.earnedCredits/state.creditGoal*100);const list=$("regents-list");list.replaceChildren();if(!state.exams.length)emptyList(list,"No exams recorded yet.");
 for(const e of [...state.exams].sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"))){const {row,actions}=rowBase(e.name,[e.score!==""?"Score: "+e.score:"",e.date?formatDate(e.date):"",({planned:"Planned",taken:"Taken / not yet satisfied",satisfied:"Satisfied (school verified)"})[e.status]].filter(Boolean).join(" · "));actions.append(makeBtn("Edit",()=>{editExam=e.id;$("exam-name").value=e.name;$("exam-score").value=e.score;$("exam-date").value=e.date;$("exam-status").value=e.status;text("exam-save","Save changes");$("exam-cancel").hidden=false;$("exam-name").focus();}),makeBtn("Delete",()=>{if(confirm("Delete this exam record?")){state.exams=state.exams.filter(x=>x.id!==e.id);if(editExam===e.id)resetExam();save();renderRegents();}},"danger"));list.append(row);}}
-for(const [key,el,min,max]of [["examGoal","exam-goal",1,30],["earnedCredits","earned-credits",0,200],["creditGoal","credit-goal",1,200]]){const input=$(el);input.value=state[key];input.addEventListener("change",()=>{let n=number(input.value);if(!Number.isFinite(n))n=state[key];state[key]=clamp(key==="examGoal"?Math.round(n):Math.round(n*2)/2,min,max);input.value=state[key];save();renderRegents();});}
+for(const [key,el,min,max]of [["earnedCredits","earned-credits",0,200]]){const input=$(el);input.value=state[key];input.addEventListener("change",()=>{let n=number(input.value);if(!Number.isFinite(n))n=state[key];state[key]=clamp(key==="examGoal"?Math.round(n):Math.round(n*2)/2,min,max);input.value=state[key];save();renderRegents();});}
 $("regents-form").addEventListener("submit",e=>{e.preventDefault();const name=$("exam-name").value.trim(),score=$("exam-score").value,date=$("exam-date").value;if(!name||!dateIsValid(date))return;const values={name,score,date,status:$("exam-status").value},old=state.exams.find(e=>e.id===editExam);if(old)Object.assign(old,values);else state.exams.push({id:id(),...values});resetExam();save();renderRegents();});
 $("exam-cancel").addEventListener("click",resetExam);
 renderRegents();
 
-// Data control: scoped to tools only, never clears other pages' settings or chats.
-$("tools-export").addEventListener("click",()=>download("academic-tools-"+today()+".json",JSON.stringify(state,null,2),"application/json"));
-$("tools-reset").addEventListener("click",()=>{if(!confirm("Permanently delete all Academic Tools data on this browser? This does not affect your AI chats or site settings."))return;clearTimeout(saveTimer);try{localStorage.removeItem(KEY);}catch{alert("Could not remove local data. Check your browser settings.");return;}location.reload();});
+// Live preference updates from the central settings tab, without replacing records.
+window.addEventListener("storage",event=>{
+  if(event.key===PREF_KEY){prefs=readToolPreferences();applySchedulePreferences();applyFocusPreferences();renderPeriod();renderFocus();renderRegents();}
+  if(event.key===KEY&&event.newValue===null){clearTimeout(saveTimer);saveTimer=null;location.reload();}
+});
 let lastDay=today();
-function tick(){if(document.hidden)return;const now=new Date();renderPeriod(now);renderFocus(now.getTime());const day=today(now);if(day!==lastDay){lastDay=day;renderPlanner();}}
+function tick(){const now=new Date();if(document.hidden){finishFocus(now.getTime());return;}renderPeriod(now);renderFocus(now.getTime());const day=today(now);if(day!==lastDay){lastDay=day;renderPlanner();}}
 setInterval(tick,1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick();});
 selectTool(location.hash.slice(1));
