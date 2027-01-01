@@ -12,7 +12,18 @@
 <link rel="stylesheet" href="assets/css/settings.css?v=2.1">
 <script defer src="assets/js/main.js?v=2.1"></script>
 <script defer src="assets/js/forum-account.js?v=2.1"></script>
-<script defer src="assets/js/settings.js?v=2.2"></script>
+<script defer src="assets/js/settings.js?v=2.3"></script>
+<style>
+/* Settings-only controls — shared popup appearance still comes from style.css. */
+.settings-button,.popup-confirm,.popup-cancel {transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;}
+.settings-button.settings-danger,.popup-confirm.settings-danger {color:#ffb4bd;border-color:#ef444466;background:#ef444419;}
+.settings-button.settings-danger:hover,.popup-confirm.settings-danger:hover {color:#ffe1e5;border-color:#ff7777;background:#ef444438;box-shadow:0 0 12px #ef444423;}
+.settings-button:disabled {opacity:.5;cursor:not-allowed;}
+.settings-backup-actions {margin:14px 0 20px;}
+.settings-backup-danger {border-top:1px solid var(--line,#ffffff18);margin-top:25px;padding-top:20px;}
+#notificationPopup[hidden] {display:none!important;}
+@media(prefers-reduced-motion:reduce){.settings-button,.popup-confirm,.popup-cancel,#notificationPopup,#notificationPopup .notification-popup {transition:none!important;}}
+</style>
 </head>
 <body data-page="settings">
 <header id="site-header" class="site-header"><a class="site-brand" href="index.html">Mohamed’s Website</a></header>
@@ -27,6 +38,7 @@
       <a href="#games" data-section="games">Games</a>
       <a href="#youtube" data-section="youtube">YouTube</a>
       <a href="#tools" data-section="tools">Academic Tools</a>
+      <a href="#backup" data-section="backup">Backup &amp; Restore</a>
     </nav>
     <div class="settings-content">
       <section id="section-general" class="settings-panel">
@@ -53,7 +65,7 @@
         <li><strong>It can be wrong.</strong> Double-check anything important, especially numbers, dates, and quotes.</li>
         <li><strong>Your messages leave this site.</strong> They go to Google's Gemini service, and to search and map services when the web or places are used (a place search includes the area you asked about or your approximate location). Google may use what you send to improve its models, so please keep personal information out of your chats.</li>
         <li><strong>It runs on a free daily limit.</strong> If you ever see a limit message, it resets each day, so come back tomorrow.</li>
-        <li><strong>Chats stay in your browser.</strong> The last five are saved on this device. Clearing your browser data removes them.</li>
+        <li><strong>Chats stay in your browser.</strong> Your saved chats are stored on this device. Clearing your browser data removes them.</li>
       </ul>        </details>
         <a class="settings-link" href="ai.html">Return to AI assistant</a>
       </section>
@@ -97,13 +109,33 @@
         <div class="setting-row"><label for="tools-credit-goal"><strong>Credit goal</strong><small>Personal graduation credit target. Confirm requirements with guidance.</small></label><input id="tools-credit-goal" type="number" min="1" max="200" step="0.5" style="width:95px"></div>
         <h3>Local data</h3>
         <p class="settings-description">Your grades, notes, flashcards, assignments, exams and timer history are stored on this browser.</p>
-        <div class="settings-inline"><button class="settings-button" type="button" id="tools-export">Export all tool data</button><button class="settings-button" type="button" id="tools-clear" style="color:#ffb4bd;border-color:#ef444466;background:#ef444419">Clear tool data</button></div>
-        <p class="settings-description">Clearing records preserves these preferences and does not affect AI chats or other website data.</p>
+        <a class="settings-link" href="#backup">Back up, restore or clear website data</a>
         <a class="settings-link" href="tools.html">Return to Academic Tools</a>
+      </section>
+      <section id="section-backup" class="settings-panel" hidden>
+        <h2>Backup &amp; Restore</h2>
+        <p class="settings-description">Save a local backup of your website data or restore it on another browser or device.</p>
+        <div class="setting-row"><span><strong>Website preferences</strong><small>Appearance, AI settings, school schedule, timer preferences, games, forums and YouTube settings.</small></span></div>
+        <div class="setting-row"><span><strong>Saved AI chats</strong><small>Messages, chat history and available saved thumbnails. Original uploaded files are not stored in backups.</small></span></div>
+        <div class="setting-row"><span><strong>Academic Tools</strong><small>Notes, flashcards, grades, assignments, exams, credit goals and timer history.</small></span></div>
+        <div class="settings-inline settings-backup-actions"><button class="settings-button" type="button" id="backup-export">Download backup</button><button class="settings-button" type="button" id="backup-import">Restore backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div>
+        <p class="settings-description">Backups are unencrypted files that may contain private chats and notes. Keep them somewhere safe. Account credentials, remote forum posts and browser permissions are not included.</p>
+        <div class="settings-backup-danger">
+          <h3>Clear all website data</h3>
+          <p class="settings-description">Permanently delete saved AI chats, study records and locally stored preferences, returning the website to its defaults. This does not delete your remote forum account or posts.</p>
+          <button class="settings-button settings-danger" type="button" id="tools-clear">Clear all website data</button>
+        </div>
       </section>
       <p id="settings-status" class="settings-message" role="status"></p>
     </div>
   </div>
 </main>
+<div id="notificationPopup" class="popup-overlay" hidden>
+  <div class="notification-popup" role="dialog" aria-modal="true" aria-labelledby="popupTitle" aria-describedby="popupContent">
+    <div class="popup-header"><h2 id="popupTitle"></h2><button id="popupClose" class="popup-close" type="button" aria-label="Close">×</button></div>
+    <div class="popup-content" id="popupContent"></div>
+    <div class="popup-footer" id="popupFooter"></div>
+  </div>
+</div>
 </body>
 </html>
