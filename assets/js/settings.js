@@ -5,7 +5,7 @@
   const ui=window.SiteUI;
   const status=$("settings-status");
   function announce(text,error=false,target=status){target.textContent=text;target.classList.toggle("error",error);}
-  const sections=["general","index","ai","forum","games","youtube","tools"];
+  const sections=["general","index","ai","forum","games","youtube","tools","backup"];
   let forumProfile=null,forumLoading=false,forumLoaded=false;
   function selectSection(){
     const hash=location.hash.slice(1), section=sections.includes(hash)?hash:"general";
@@ -59,18 +59,6 @@
   for(const [k,max] of [["work",180],["short",60],["long",120]])$("tools-"+k).addEventListener("change",()=>changeTools(p=>p.minutes[k]=bounded($("tools-"+k).value,p.minutes[k],1,max)));
   $("tools-exam-goal").addEventListener("change",()=>changeTools(p=>p.examGoal=bounded($("tools-exam-goal").value,p.examGoal,1,30)));
   $("tools-credit-goal").addEventListener("change",()=>changeTools(p=>p.creditGoal=bounded($("tools-credit-goal").value,p.creditGoal,1,200,.5)));
-  $("tools-export").addEventListener("click",()=>{
-    try{
-      const payload={...readObject(TOOL_KEY),preferences:getToolPrefs()};
-      const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
-      const a=document.createElement("a");a.href=url;a.download="academic-tools-"+toolToday()+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);announce("Academic Tools export prepared.");
-    }catch{announce("Could not export data.",true);}
-  });
-  $("tools-clear").addEventListener("click",()=>{
-    if(!confirm("Permanently clear Academic Tools records and timer history on this browser? Your preferences and other website data will be kept."))return;
-    try{localStorage.setItem(TOOL_PREF_KEY,JSON.stringify(getToolPrefs()));localStorage.removeItem(TOOL_KEY);renderToolSettings();announce("Academic Tools data cleared.");}
-    catch{announce("Could not clear data.",true);}
-  });
   window.addEventListener("storage",event=>{if(event.key===TOOL_PREF_KEY||event.key===TOOL_KEY){if(location.hash==="#tools")renderToolSettings();}});
   const aiOptions=[
     ["study","Study mode","Explain things step by step like a tutor."],
@@ -132,5 +120,192 @@
     try{await window.ForumAccount.sendFeedback(forumProfile,$("feedback-category").value,message,$("feedback-email").value.trim());form.reset();announce("Feedback submitted. Thank you!",false,$("forum-feedback-status"));}
     catch(err){announce(err.message,true,$("forum-feedback-status"));}finally{btn.disabled=false;}
   });
+  // Shared RGB notification dialog. Every dismissal settles an outstanding
+  // confirmation, including Escape, clicking outside and the close icon.
+  const popup=$("notificationPopup"),popupTitle=$("popupTitle"),popupContent=$("popupContent"),
+    popupFooter=$("popupFooter"),popupClose=$("popupClose");
+  let popupResolve=null,popupReturnFocus=null,popupCloseTimer=null,popupOverflow="",popupGeneration=0;
+  function finishPopup(result=false){
+    if(popup.hidden||!popupResolve)return;
+    const resolve=popupResolve;popupResolve=null;
+    ++popupGeneration;
+    popup.classList.remove("active");
+    clearTimeout(popupCloseTimer);
+    popupCloseTimer=setTimeout(()=>{
+      popup.hidden=true;document.body.style.overflow=popupOverflow;
+      popupCloseTimer=null;
+      if(popupReturnFocus?.isConnected)popupReturnFocus.focus();
+      popupReturnFocus=null;
+    },220);
+    resolve(result);
+  }
+  function openPopup(title,heading,message,{confirmText="OK",cancel=false,danger=false}={}){
+    if(popupResolve)finishPopup(false);
+    if(popupCloseTimer!==null){clearTimeout(popupCloseTimer);popupCloseTimer=null;}
+    if(popup.hidden){popupReturnFocus=document.activeElement;popupOverflow=document.body.style.overflow;}
+    popupTitle.textContent=title;popupContent.replaceChildren();popupFooter.replaceChildren();
+    if(heading){const h=document.createElement("h3");h.textContent=heading;popupContent.append(h);}
+    if(message){const p=document.createElement("p");p.textContent=message;popupContent.append(p);}
+    const add=(label,primary,action)=>{const btn=document.createElement("button");btn.type="button";btn.textContent=label;
+      btn.className=primary?"popup-confirm"+(danger?" settings-danger":""):"popup-cancel";
+      btn.addEventListener("click",action);popupFooter.append(btn);return btn;};
+    const cancelButton=cancel?add("Cancel",false,()=>finishPopup(false)):null;
+    const confirmButton=add(confirmText,true,()=>finishPopup(true));
+    popup.hidden=false;document.body.style.overflow="hidden";
+    const generation=++popupGeneration;
+    requestAnimationFrame(()=>{if(generation===popupGeneration&&popupResolve){popup.classList.add("active");(cancelButton||confirmButton).focus();}});
+    return new Promise(resolve=>{popupResolve=resolve;});
+  }
+  popupClose.addEventListener("click",()=>finishPopup(false));
+  popup.addEventListener("click",event=>{if(event.target===popup)finishPopup(false);});
+  document.addEventListener("keydown",event=>{
+    if(popup.hidden||!popupResolve)return;
+    if(event.key==="Escape"){event.preventDefault();finishPopup(false);}
+    if(event.key==="Tab"){
+      const targets=[...popup.querySelectorAll("button:not([hidden])")].filter(e=>!e.disabled);
+      if(!targets.length)return;
+      const first=targets[0],last=targets[targets.length-1];
+      if(!popup.contains(document.activeElement)){event.preventDefault();(event.shiftKey?last:first).focus();}
+      else if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+    }
+  });
+  // Only known, non-authentication app storage keys are portable. Never copy
+  // all of localStorage: Supabase auth, API/session tokens and third-party data
+  // are intentionally excluded.
+  const BACKUP_FORMAT="mohamed-website-backup",BACKUP_VERSION=1;
+  const stringPreferences={
+    "site-effects":["full","low"],"site-cursor":["on","off"],"custom-cursor":["on","off"],
+    "site-quotes":["on","off"],"site-game-layout":["cases","compact"],
+    "site-forum-sort":["newest","oldest","top"],"site-youtube-order":["relevance","date","viewCount"],
+    "site-youtube-comments":["relevance","time"]
+  };
+  const AI_SETTINGS="ai-settings-v1",CHAT_STORE="gemini-chats-v2",OLD_CHAT="gemini-chat-v1";
+  const BACKUP_KEYS=[...Object.keys(stringPreferences),AI_SETTINGS,CHAT_STORE,OLD_CHAT,TOOL_KEY,TOOL_PREF_KEY];
+  const RESET_KEYS=[...BACKUP_KEYS,"forumUsername"];
+  const MAX_BACKUP_BYTES=24*1024*1024;
+  const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+  const string=value=>typeof value==="string";
+  const finite=value=>typeof value==="number"&&Number.isFinite(value);
+  const nullableId=value=>value===null||string(value);
+  const validId=value=>string(value)&&value.length>0;
+  const arrayOf=(values,test)=>Array.isArray(values)&&values.every(test);
+  const allStrings=(value,keys)=>object(value)&&keys.every(k=>string(value[k]));
+  const safeTree=(value,depth=0)=>{
+    if(depth>32)return false;
+    if(value===null||string(value)||typeof value==="boolean"||finite(value))return true;
+    if(Array.isArray(value))return value.every(v=>safeTree(v,depth+1));
+    return object(value)&&Object.keys(value).every(k=>!["__proto__","prototype","constructor"].includes(k)&&safeTree(value[k],depth+1));
+  };
+  const inRange=(n,min,max)=>finite(n)&&n>=min&&n<=max;
+  const validMinutes=m=>object(m)&&inRange(m.work,1,180)&&inRange(m.short,1,60)&&inRange(m.long,1,120);
+  const validRecord=r=>object(r)&&["user","model","assistant"].includes(r.role)&&string(r.text)
+    &&["sources","images","places","attachments"].every(k=>r[k]==null||arrayOf(r[k],object))
+    &&(r.reply==null||object(r.reply)||string(r.reply));
+  function validateValue(key,raw){
+    if(!string(raw))return false;
+    if(Object.hasOwn(stringPreferences,key))return stringPreferences[key].includes(raw);
+    let p;try{p=JSON.parse(raw);}catch{return false;}
+    if(!safeTree(p))return false;
+    if(key===AI_SETTINGS)return object(p);
+    if(key===CHAT_STORE)return object(p)&&nullableId(p.activeId??null)&&arrayOf(p.chats,c=>
+      object(c)&&validId(c.id)&&string(c.title)&&finite(c.updated)&&arrayOf(c.records,validRecord));
+    if(key===OLD_CHAT)return arrayOf(p,validRecord);
+    if(key===TOOL_PREF_KEY)return object(p)&&["9","upper"].includes(p.gradeLevel)&&string(p.dayOff)
+      &&typeof p.sound==="boolean"&&validMinutes(p.minutes)&&inRange(p.examGoal,1,30)&&inRange(p.creditGoal,1,200);
+    if(key===TOOL_KEY){
+      if(!object(p))return false;
+      // Validate record structures used by the calculators and editors.
+      const tests={
+        gpa:c=>allStrings(c,["id","name","grade","credits","level"]),
+        decks:d=>allStrings(d,["id","name"])&&arrayOf(d.cards,c=>allStrings(c,["id","question","answer"])&&typeof c.mastered==="boolean"),
+        tasks:t=>allStrings(t,["id","title","subject","date","priority"])&&typeof t.done==="boolean",
+        notes:n=>allStrings(n,["id","title","subject","body"])&&finite(n.updated),
+        exams:e=>allStrings(e,["id","name","score","date","status"])
+      };
+      if(!Object.entries(tests).every(([k,test])=>p[k]===undefined||arrayOf(p[k],test)))return false;
+      if(p.grade!==undefined&&!allStrings(p.grade,["current","weight","target"]))return false;
+      if(p.focus!==undefined){const f=p.focus;if(!object(f)||!["work","short","long"].includes(f.mode)||!validMinutes(f.minutes)
+        ||!inRange(f.remaining,0,180*60000)||!(f.end===null||finite(f.end))||!inRange(f.count,0,1e9)||typeof f.finished!=="boolean")return false;}
+      if(p.examGoal!==undefined&&!inRange(p.examGoal,1,30))return false;
+      if(p.creditGoal!==undefined&&!inRange(p.creditGoal,1,200))return false;
+      if(p.earnedCredits!==undefined&&!inRange(p.earnedCredits,0,200))return false;
+      return true;
+    }
+    return false;
+  }
+  function parseBackup(text){
+    let backup;
+    try{backup=JSON.parse(text);}catch{throw new Error("The selected file is not valid JSON.");}
+    if(!object(backup)||backup.format!==BACKUP_FORMAT||backup.version!==BACKUP_VERSION||!object(backup.entries))
+      throw new Error("This is not a supported website backup. Choose a JSON file created by Download backup.");
+    const entries=backup.entries;
+    for(const key of Object.keys(entries)){
+      if(!BACKUP_KEYS.includes(key)||!validateValue(key,entries[key]))throw new Error("The backup contains invalid or unsupported data ("+key+"). No data was changed.");
+    }
+    return entries;
+  }
+  function snapshot(keys){
+    const entries=Object.create(null);
+    for(const key of keys){const raw=localStorage.getItem(key);if(raw!==null)entries[key]=raw;}
+    return entries;
+  }
+  // Roll back on quota or storage errors; unrelated keys are never touched.
+  function replaceData(keys,entries){
+    const original=snapshot(keys);
+    try{for(const k of keys)localStorage.removeItem(k);for(const k of keys)if(Object.hasOwn(entries,k))localStorage.setItem(k,entries[k]);}
+    catch(error){
+      try{for(const k of keys)localStorage.removeItem(k);for(const k of Object.keys(original))localStorage.setItem(k,original[k]);}
+      catch{throw new Error("Storage failed and the previous data could not be fully restored. Keep your backup file.");}
+      throw new Error("The browser could not save the change. Previous data was restored. Check available browser storage.");
+    }
+  }
+  function downloadBackup(){
+    const entries=snapshot(BACKUP_KEYS);
+    const backup={format:BACKUP_FORMAT,version:BACKUP_VERSION,createdAt:new Date().toISOString(),entries};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}));
+    const link=document.createElement("a");link.href=url;link.download="mohamed-website-backup-"+toolToday()+".json";
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  function refreshAfterChange(){location.hash="backup";location.reload();}
+  const filePicker=$("backup-file");
+  let backupBusy=false;
+  $("backup-export").addEventListener("click",async()=>{
+    if(backupBusy)return;backupBusy=true;
+    try{downloadBackup();await openPopup("Backup","Backup created","Your backup download was started. Keep this file private: it may contain AI chats and study notes.");}
+    catch(error){await openPopup("Backup","Could not create backup",error.message||"Browser storage is not available.");}
+    finally{backupBusy=false;}
+  });
+  $("backup-import").addEventListener("click",()=>{if(!backupBusy){filePicker.value="";filePicker.click();}});
+  filePicker.addEventListener("change",async()=>{
+    const file=filePicker.files?.[0];filePicker.value="";if(!file||backupBusy)return;
+    backupBusy=true;
+    try{
+      if(file.size>MAX_BACKUP_BYTES)throw new Error("The backup file is too large.");
+      const entries=parseBackup(await file.text());
+      const ok=await openPopup("Restore backup","Replace saved website data?",
+        "This will replace your current website preferences, AI chats and academic records with the data in the backup. Items missing from the backup will be removed.\n\nClose other tabs of this website first so old pages cannot overwrite the restored data. Remote forum accounts and browser permissions are unaffected.",
+        {confirmText:"Restore backup",cancel:true});
+      if(!ok)return;
+      replaceData(BACKUP_KEYS,entries);
+      await openPopup("Backup restored","Restore complete","Your saved data has been restored. Settings will now reload.");
+      refreshAfterChange();
+    }catch(error){await openPopup("Restore backup","Restore failed",error.message||"Unable to read the backup.");}
+    finally{backupBusy=false;}
+  });
+  $("tools-clear").addEventListener("click",async()=>{
+    if(backupBusy)return;backupBusy=true;
+    try{
+      const ok=await openPopup("Clear website data","Permanently delete all local data?",
+        "This deletes saved AI chats, notes, flashcards, assignments, grades, exam records, timer history, and all known website preferences on this browser. The website returns to its defaults.\n\nClose other website tabs first. Download a backup if you want to keep your data. Remote forum posts, accounts and login credentials are not deleted.",
+        {confirmText:"Clear everything",cancel:true,danger:true});
+      if(!ok)return;
+      replaceData(RESET_KEYS,Object.create(null));
+      await openPopup("Website data cleared","All local data cleared","Your website preferences and saved data have been cleared. Settings will now reload.");
+      refreshAfterChange();
+    }catch(error){await openPopup("Clear website data","Could not clear data",error.message||"Browser storage is unavailable.");}
+    finally{backupBusy=false;}
+  });
+
   selectSection();
 })();
